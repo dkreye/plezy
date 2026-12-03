@@ -61,7 +61,8 @@ android {
     // against its stub; at runtime only Automotive images have it (the manifest's uses-library is optional).
     useLibrary("android.car")
     defaultConfig {
-        applicationId = "com.edde746.plezy"
+        // Plezy*: own app ID and name, installs beside Plezy and Plezy+.
+        applicationId = "biz.kreye.plezystar"
         // Fire OS 6 (Android 7.1).
         minSdk = 25
         targetSdk = 36
@@ -72,7 +73,7 @@ android {
         // the default.
         buildConfigField("String", "BUILD_FLAVOR", "\"${project.extra["plezy.flavor"]}\"")
         // The launcher's label (the manifest's android:label); the test builds' own below.
-        manifestPlaceholders["appLabel"] = "Plezy"
+        manifestPlaceholders["appLabel"] = "Plezy*"
         if (amazon) ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         // Device tests (src/androidTest).
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
