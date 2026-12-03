@@ -497,14 +497,16 @@ class _CollectionDetailScreenState extends BaseMediaListDetailScreen<CollectionD
           ),
         ),
       ),
-      Positioned(
-        top: 0,
-        left: 0,
-        child: DesktopAppBarHelper.buildAdjustedLeading(
-          AppBarBackButton(style: BackButtonStyle.circular, onPressed: () => Navigator.pop(context)),
-          context: context,
-        )!,
-      ),
+      // Plezy+: not on TV, where no D-pad path reaches it (Back key instead).
+      if (!PlatformDetector.isTV())
+        Positioned(
+          top: 0,
+          left: 0,
+          child: DesktopAppBarHelper.buildAdjustedLeading(
+            AppBarBackButton(style: BackButtonStyle.circular, onPressed: () => Navigator.pop(context)),
+            context: context,
+          )!,
+        ),
     ];
   }
 

@@ -1618,14 +1618,16 @@ class _CatalogItemDetailScreenState extends State<CatalogItemDetailScreen> {
                     ],
                   ),
                 ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  child: DesktopAppBarHelper.buildAdjustedLeading(
-                    AppBarBackButton(style: BackButtonStyle.circular, focusNode: _backButtonFocusNode),
-                    context: hostContext,
-                  )!,
-                ),
+                // Plezy+: no back arrow on TV; the remote's Back key leaves.
+                if (!PlatformDetector.isTV())
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    child: DesktopAppBarHelper.buildAdjustedLeading(
+                      AppBarBackButton(style: BackButtonStyle.circular, focusNode: _backButtonFocusNode),
+                      context: hostContext,
+                    )!,
+                  ),
               ],
             ),
           ),
