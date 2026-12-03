@@ -18,11 +18,12 @@ Der Branch besteht aus zwei Commits auf der Basis:
 ### Detailseite: Editionen-Reihe
 - Alle Editionen eines Films (gleiche guid in derselben Bibliothek), Standard zuerst als `<Standard>`, die übrigen mit ihrem Editionsnamen.
 - Erscheint nur, wenn es mehr als eine Edition gibt.
-- Auf TV direkt unter dem Kopfbereich, vor der Besetzung.
+- Direkt unter dem Kopfbereich, vor der Besetzung – auf TV wie auf Handy/Desktop.
 
 ### Detailseite: eine Reihe je Sammlung
-- Jede manuelle Sammlung des Eintrags bekommt eine eigene Reihe. Die kleinste kommt zuerst (nach geladener Größe), bei gleicher Größe der längere Name.
-- Jeder Sammlung folgen die gleichnamigen Sammlungen aus anderen Bibliotheken, Überschrift `Titel <Bibliothek>`.
+- Jede manuelle Sammlung des Eintrags bekommt eine eigene Reihe, dazu die gleichnamigen Sammlungen aus anderen Bibliotheken.
+- Reihenfolge: die Sammlungen der eigenen Bibliothek, die kleinste zuerst (nach geladener Größe); bei gleicher Größe die mit den kleineren gleichnamigen Sammlungen in den anderen Bibliotheken (zusammengezählt), dann der längere Name, dann alphabetisch. Hinter jeder folgen ihre gleichnamigen Sammlungen aus den anderen Bibliotheken, alphabetisch nach Bibliotheksname.
+- Überschrift immer `Titel <Bibliothek>`, auch für die Sammlung aus der eigenen Bibliothek.
 - Ausgeblendet wird eine Sammlung, die nur den Eintrag selbst oder genau die Editionen des Films enthält.
 - Die Sammlungsreihen, die der Plex-Server selbst liefert, entfallen, sie wären doppelt.
 

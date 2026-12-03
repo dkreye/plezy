@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../utils/desktop_window_padding.dart';
+import '../utils/platform_detector.dart';
 import '../services/fullscreen_state_manager.dart';
 import 'app_bar_back_button.dart';
 
@@ -83,6 +84,9 @@ class DesktopSliverAppBar extends StatelessWidget {
   Widget? _impliedLeading(BuildContext context) {
     if (leading != null || !automaticallyImplyLeading) return leading;
     if (!(ModalRoute.of(context)?.canPop ?? false)) return null;
+    // Plezy+: no D-pad path reaches the implied arrow on TV; the remote's
+    // Back key does its job, so it is not drawn there.
+    if (PlatformDetector.isTV()) return null;
     return AppBarBackButton(style: BackButtonStyle.plain, onPressed: onBackPressed);
   }
 }

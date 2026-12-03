@@ -7,6 +7,7 @@ import '../../../i18n/strings.g.dart';
 import '../../../watch_together/widgets/watch_together_overlay.dart';
 import '../../../watch_together/providers/watch_together_provider.dart';
 import '../../app_bar_back_button.dart';
+import '../../../utils/platform_detector.dart';
 import '../../system_clock.dart';
 
 /// Header layout style for video controls
@@ -55,8 +56,12 @@ class VideoControlsHeader extends StatelessWidget {
     final itemTitle = metadata.title ?? t.common.unknown;
     return Row(
       children: [
-        AppBarBackButton(style: BackButtonStyle.video, onPressed: onBack ?? () => Navigator.of(context).pop(true)),
-        const SizedBox(width: 16),
+        // Plezy+: on TV, UP from the timeline hides the controls, so the arrow
+        // is never focusable; the remote's Back key leaves the player.
+        if (!PlatformDetector.isTV()) ...[
+          AppBarBackButton(style: BackButtonStyle.video, onPressed: onBack ?? () => Navigator.of(context).pop(true)),
+          const SizedBox(width: 16),
+        ],
         Expanded(
           child: style == VideoHeaderStyle.singleLine
               ? _buildSingleLineTitle(itemTitle)
