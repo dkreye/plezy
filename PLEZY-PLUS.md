@@ -37,6 +37,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Darsteller und Regie findet die Suche über die plex.tv-Personen-ID (`tagKey`), Drehbuch und Produktion die Listen `/library/sections/<id>/writer` bzw. `/producer` über gleichen Namen und gleiches Foto (diese Listen tragen keinen `tagKey`). Die Listen werden 30 Minuten zwischengespeichert.
 - Die Filmografie ist in die Abschnitte „Besetzung“ (Darsteller) und „Crew“ (Regie, Drehbuch, Produktion) geteilt, jeder mit Überschrift und für sich nach Jahr sortiert; ein Abschnitt ohne Einträge entfällt. Ein Film kann in beiden stehen. Bei Emby/Jellyfin zählen zur Crew zusätzlich Musik, Schnitt und Idee (Composer, Editor, Creator).
 - Schlägt das fehl, bleibt es bei den Einträgen der einen Rolle.
+- Liefert der Server für eine Person keine Einträge (`/library/people/<id>/media` leer, beobachtet bei einem verwalteten Benutzer auf einem Server ohne Plex Pass), holt Plezy+ sie wie die Plex-Apps über die Filter der Film- und Serienbibliotheken (`actor`, `director`, `writer`, `producer`).
 
 ### Personen aus .nfo-Dateien
 - Plex legt Personen aus lokalen .nfo-Dateien als eigene Tags ohne Foto und ohne plex.tv-ID an. Nur für diese Personen sucht Plezy+ ein Foto; von den Agenten erkannte Personen ohne Foto (mit plex.tv-ID) bleiben ohne. Die Suche beginnt erst, wenn die Reihen der Detailseite geladen sind, damit sie das Öffnen nicht bremst. Plezy+ übernimmt beides vom gleichnamigen, von den Metadaten-Agenten erkannten Tag: das Foto in Besetzung und Crew, die plex.tv-ID für die Biografie auf der Personenseite.

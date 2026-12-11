@@ -52,8 +52,40 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     librarySectionTitle: librarySectionTitle,
   );
 
-  Future<_LibraryContentResult> _getPersonMedia(String personId, {int? start, int? size, AbortController? abort}) =>
-      _fetchPaginatedList('/library/people/$personId/media', start: start, size: size, abort: abort);
+  Future<_LibraryContentResult> _getPersonMedia(String personId, {int? start, int? size, AbortController? abort}) async {
+    final result = await _fetchPaginatedList('/library/people/$personId/media', start: start, size: size, abort: abort);
+    if (result.totalSize > 0 || result.items.isNotEmpty) return result;
+    // Plezy+: some servers answer the person's media empty for a managed or
+    // shared user (seen without Plex Pass) while the library filters still
+    // find the titles, as the Plex apps do.
+    final items = await _plezyPersonMediaByFilter(personId, abort: abort);
+    final offset = (start ?? 0).clamp(0, items.length);
+    final end = size == null ? items.length : (offset + size).clamp(offset, items.length);
+    return _LibraryContentResult(items: items.sublist(offset, end), totalSize: items.length);
+  }
+
+  /// Plezy+: the person's titles via the movie and show libraries' tag
+  /// filters, one per role (a tag id matches only the filter of its role).
+  Future<List<PlexMetadataDto>> _plezyPersonMediaByFilter(String personId, {AbortController? abort}) async {
+    final sections = (await _getLibraries()).where((l) => l.type == 'movie' || l.type == 'show').toList();
+    final results = await Future.wait([
+      for (final section in sections)
+        for (final field in const ['actor', 'director', 'writer', 'producer'])
+          _fetchPaginatedList(
+            '/library/sections/${section.key}/all',
+            queryParameters: {field: personId},
+            librarySectionID: int.tryParse(section.key),
+            librarySectionTitle: section.title,
+            abort: abort,
+          ).catchError((_) => const _LibraryContentResult(items: [], totalSize: 0)),
+    ]);
+    final seen = <String>{};
+    return [
+      for (final result in results)
+        for (final item in result.items)
+          if (seen.add(item.ratingKey)) item,
+    ];
+  }
 
   @override
   Future<LibraryPage<MediaItem>> fetchCollectionsPage(
