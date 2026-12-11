@@ -382,6 +382,7 @@ mixin _PlexClientInternals on MediaServerCacheMixin {
     AbortController? abort,
     int? librarySectionID,
     String? librarySectionTitle,
+    Map<String, dynamic>? queryParameters,
   });
 
   Future<bool> _wrapBoolApiCall(Future<MediaServerResponse> Function() apiCall, String errorMessage);
