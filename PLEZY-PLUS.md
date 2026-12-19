@@ -50,6 +50,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - In allen Medienrastern mit Beschriftung liegen 8 Punkte mehr Abstand zwischen den Reihen als zwischen den Spalten. So steht die Beschriftung sichtbar näher an ihrem eigenen Bild als an der nächsten Reihe. Raster ohne Beschriftung (Vollbild-Karten) bleiben unverändert.
 
 ### Darstellung
+- TV: Ein zu langer Titel in der Kachel läuft auf der ausgewählten Kachel nach 1,5 s als Laufschrift zum Ende und zurück (je 1 s Pause an den Enden). Ohne Fokus und auf Handy/Tablet bleibt es bei „…“.
 - „Besetzung“ und „Crew“ tragen in Filmdetails und Filmografie dieselben Symbole wie die TV-Reihen; die Abschnittsüberschriften der Filmdetails sehen aus wie die übrigen Reihen.
 - Personenkarten sind beschriftet wie Filmkarten (Name 13 halbfett, Rolle 11 gedämpft, eine Namenszeile), auf Handy und TV.
 - Reihenabstände: Besetzung und Crew im Rhythmus der übrigen Reihen; auf TV in den Filmdetails einheitlich 6 Punkte unter jeder Reihe.

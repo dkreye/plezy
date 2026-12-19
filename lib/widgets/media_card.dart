@@ -30,6 +30,7 @@ import 'watched_indicator.dart';
 import '../utils/content_utils.dart';
 import '../utils/media_image_helper.dart';
 import '../utils/platform_detector.dart';
+import 'marquee_text.dart';
 import '../utils/provider_extensions.dart';
 import '../utils/formatters.dart';
 import 'fitted_metadata_line.dart';
@@ -746,14 +747,13 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
                 )
               else
                 ExcludeSemantics(
-                  child: Text(
+                  // Plezy+: overlong titles scroll on the focused TV card.
+                  child: MarqueeText(
                     switch (item) {
                       MediaPlaylist(:final title) => title,
                       final MediaItem episode when _impliesShowTitle(episode) => episode.title ?? episode.displayTitle,
                       _ => (item as MediaItem).displayTitle,
                     },
-                    maxLines: 1,
-                    overflow: .ellipsis,
                     style: MediaCard._gridTitleStyle,
                   ),
                 ),
@@ -1633,17 +1633,18 @@ class _ClickableTextState extends State<_ClickableText> {
       button: true,
       onTap: widget.onTap,
       excludeSemantics: true,
-      child: Text(
-        widget.text,
-        maxLines: 1,
-        overflow: .ellipsis,
-        style: isKeyboard
-            ? baseStyle
-            : baseStyle.copyWith(
+      // Plezy+: in D-pad mode an overlong title scrolls on the focused TV card.
+      child: isKeyboard
+          ? MarqueeText(widget.text, style: baseStyle)
+          : Text(
+              widget.text,
+              maxLines: 1,
+              overflow: .ellipsis,
+              style: baseStyle.copyWith(
                 decoration: _isHovered ? TextDecoration.underline : null,
                 decorationColor: baseStyle.color,
               ),
-      ),
+            ),
     );
 
     if (isKeyboard) return text;
