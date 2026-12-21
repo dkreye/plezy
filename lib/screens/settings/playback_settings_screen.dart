@@ -246,6 +246,16 @@ class PlaybackSettingsScreen extends StatelessWidget {
   Widget _behaviorGroup(BuildContext context, bool isMobile) => SettingsGroup(
     title: t.settings.behavior,
     children: [
+      // Plezy+: theme music on detail pages (Android).
+      if (Platform.isAndroid)
+        SettingNumberTile(
+          pref: SettingsService.plezyThemeMusicVolume,
+          icon: Symbols.music_note_rounded,
+          title: 'Titelmelodie in den Details',
+          subtitleBuilder: (v) => v == 0 ? 'Aus' : 'Lautstärke $v %',
+          labelText: 'Lautstärke (0 = aus)',
+          suffixText: '%',
+        ),
       SettingSwitchTile(
         pref: SettingsService.rememberTrackSelections,
         icon: Symbols.bookmark_rounded,

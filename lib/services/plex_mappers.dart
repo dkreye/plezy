@@ -670,6 +670,9 @@ class PlexMetadataDto {
   /// i.e. read from local .nfo files. Null when the server sends no tagKey
   /// at all, so the two cannot be told apart.
   final List<String>? nfoPeople;
+
+  /// Plezy+: the theme music path (`theme`, else the parent's or the show's).
+  final String? plezyTheme;
   final String? tagline;
   final String? originalTitle;
   final String? editionTitle;
@@ -748,6 +751,7 @@ class PlexMetadataDto {
     this.audienceRatingImage,
     this.crew,
     this.nfoPeople,
+    this.plezyTheme,
     this.tagline,
     this.originalTitle,
     this.editionTitle,
@@ -785,7 +789,13 @@ class PlexMetadataDto {
     final dto = _fromJsonWithImages(json);
     final crew = _crewFromJson(json);
     final nfoPeople = _nfoPeopleFromJson(json);
-    return crew == null && nfoPeople == null ? dto : dto.copyWith(crew: crew, nfoPeople: nfoPeople);
+    final theme = [json['theme'], json['parentTheme'], json['grandparentTheme']]
+        .whereType<String>()
+        .where((t) => t.isNotEmpty)
+        .firstOrNull;
+    return crew == null && nfoPeople == null && theme == null
+        ? dto
+        : dto.copyWith(crew: crew, nfoPeople: nfoPeople, plezyTheme: theme);
   }
 
   /// Plezy+: see [nfoPeople].
@@ -918,6 +928,7 @@ class PlexMetadataDto {
     String? audienceRatingImage,
     List<Map<String, Object?>>? crew,
     List<String>? nfoPeople,
+    String? plezyTheme,
     String? tagline,
     String? originalTitle,
     String? editionTitle,
@@ -991,6 +1002,7 @@ class PlexMetadataDto {
       audienceRatingImage: audienceRatingImage ?? this.audienceRatingImage,
       crew: crew ?? this.crew,
       nfoPeople: nfoPeople ?? this.nfoPeople,
+      plezyTheme: plezyTheme ?? this.plezyTheme,
       tagline: tagline ?? this.tagline,
       originalTitle: originalTitle ?? this.originalTitle,
       editionTitle: editionTitle ?? this.editionTitle,
@@ -1020,6 +1032,7 @@ Map<String, Object?>? _rawMetadata(PlexMetadataDto dto) {
   if (dto.flattenSeasons != null) raw['flattenSeasons'] = dto.flattenSeasons;
   if (dto.crew != null) raw[plexCrewRawKey] = dto.crew;
   if (dto.nfoPeople != null) raw[plexNfoPeopleRawKey] = dto.nfoPeople;
+  if (dto.plezyTheme != null) raw[mediaThemeRawKey] = dto.plezyTheme;
   return raw.isEmpty ? null : raw;
 }
 

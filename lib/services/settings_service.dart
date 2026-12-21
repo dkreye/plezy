@@ -800,6 +800,9 @@ class SettingsService extends BaseSharedPreferencesService {
   /// around.
   static const musicVolume = DoublePref('music_volume', defaultValue: 100.0);
 
+  /// Plezy+: volume (percent) of the theme music on detail pages; 0 turns it off.
+  static const plezyThemeMusicVolume = IntPref('plezy_theme_music_volume', defaultValue: 30);
+
   /// Restore the last music session parked-paused on launch (#2148).
   static const resumeMusicOnLaunch = BoolPref('resume_music_on_launch', defaultValue: true);
   static const autoPlayNextEpisode = BoolPref('auto_play_next_episode', defaultValue: true);
@@ -1524,6 +1527,7 @@ class SettingsService extends BaseSharedPreferencesService {
     disableDolbyVision,
     hdrSdrConversion,
     musicVolume,
+    plezyThemeMusicVolume,
     resumeMusicOnLaunch,
     autoPlayNextEpisode,
     playNextCountdown,
@@ -1676,7 +1680,7 @@ class SettingsService extends BaseSharedPreferencesService {
     'subtitle_font_size' => (10, 80),
     'subtitle_border_size' => (0, 5),
     'subtitle_position' => (0, 150),
-    'subtitle_background_opacity' || 'music_volume' => (0, 100),
+    'subtitle_background_opacity' || 'music_volume' || 'plezy_theme_music_volume' => (0, 100),
     'volume' => (0, 300),
     'max_volume' => (100, 300),
     'downmix_center_boost' => (0, 12),

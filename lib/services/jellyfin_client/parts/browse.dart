@@ -753,6 +753,20 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     throwIfHttpError(response);
   }
 
+  /// Plezy+: the first theme song of the item (a season or episode inherits
+  /// its show's), streamed as is.
+  Future<String?> themeMusicUrl(String itemId, {Map<String, Object?>? raw}) async {
+    final response = await _http.get(
+      '/Items/${_segment(itemId)}/ThemeSongs',
+      queryParameters: {'userId': connection.userId, 'InheritFromParent': 'true'},
+    );
+    throwIfHttpError(response);
+    final data = response.data;
+    final items = data is Map && data['Items'] is List ? data['Items'] as List : const [];
+    final first = items.whereType<Map>().map((item) => item['Id']).whereType<String>().firstOrNull;
+    return first == null ? null : buildAudioDirectStreamUrl(first);
+  }
+
   /// Plezy+: "Metadaten aktualisieren" for one item, as jellyfin-web's
   /// refresh dialog in "Search for missing metadata" mode (the default in
   /// Emby's as well): providers fill and update metadata and images, user

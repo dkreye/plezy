@@ -6,6 +6,17 @@ library;
 /// `writer`, `producer`). Filled by the Plex and Jellyfin/Emby mappers.
 const String mediaCrewRawKey = 'plezyCrew';
 
+/// [MediaItem.raw] key of a Plex item's theme music path (`theme`, else
+/// `parentTheme`/`grandparentTheme`). Filled by the Plex mapper.
+const String mediaThemeRawKey = 'plezyTheme';
+
+/// A client that can name the theme music of a movie, show or season.
+abstract interface class ThemeMusicClient {
+  /// A playable URL of the theme music of the item [itemId] (with [raw] its
+  /// [MediaItem.raw]), or null when it has none.
+  Future<String?> themeMusicUrl(String itemId, {Map<String, Object?>? raw});
+}
+
 /// A client that can refresh the metadata of a single item (film, show,
 /// season, episode) from the server's agents/providers. Servers refuse it
 /// for users without the right to manage the library.

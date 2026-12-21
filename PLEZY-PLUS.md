@@ -58,6 +58,11 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Die Symbole der Reihen in den Filmdetails richten sich nach der Art der Reihe: Editionen Schere, Sammlungen Bibliothek, „Ähnlich“ Sterne, „Mehr mit …“ Person.
 - Alle Infozeilen folgen derselben Reihenfolge: Jahr, Altersfreigabe, Laufzeit, (Auflösung usw.), eigene Bewertung, externe Bewertungen, Edition – TV-Detailzeile, TV-Kurzinfo, Detail-Kopf (Handy/Desktop, dort mit dem Knopf für die eigene Bewertung an dieser Stelle), Home-Hero, Listenansicht (auch Suchergebnisse) und Ordneransicht. Die Listenansicht zeigt dafür die Bewertungs-Badges statt der Produktionsfirma und blendet bei Platzmangel zuerst Bewertungen, dann Altersfreigabe und Laufzeit aus. Ausnahme ist die Kurzzeile unter Postern im Raster (Bewertung, Jahr, Laufzeit), damit die Bewertung nicht abgeschnitten wird.
 
+### Titelmelodie
+- Android (TV, Handy, Tablet): Auf der Detailseite eines Films, einer Serie oder Staffel spielt Plezy+ die Titelmelodie leise ab (Plex: `theme` bzw. die der Serie; Emby/Jellyfin: `/Items/<id>/ThemeSongs`). Sie blendet aus, sobald die Seite verlassen oder verdeckt wird (z. B. beim Start der Wiedergabe); von der Serie zur Staffel läuft sie weiter.
+- Nicht während Musikwiedergabe und nicht offline. Einstellung: Wiedergabe → Verhalten → „Titelmelodie in den Details“, Lautstärke in Prozent (Standard 30, 0 = aus).
+- Eigener Android-MediaPlayer (`ThemeMusicPlugin`), unabhängig von den mpv-Playern.
+
 ### Metadaten aktualisieren
 - Das Kontextmenü von Filmen, Serien, Staffeln und Folgen bietet „Metadaten aktualisieren“ (Plex, Emby, Jellyfin), wie bisher nur die Bibliothek als Ganzes. Sichtbar nur für Benutzer mit Verwaltungsrechten auf dem Server, also nicht für verwaltete Plex-Benutzer.
 - Plex: `PUT /library/metadata/<id>/refresh?force=1` wie Plex Web. Emby/Jellyfin: `/Items/<id>/Refresh` im Modus „Fehlende Metadaten suchen“ (Metadaten und Bilder vom Anbieter, eigene Änderungen bleiben), samt Staffeln und Folgen.

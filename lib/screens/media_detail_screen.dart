@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 import '../navigation/profile_navigation_scope.dart';
 import '../services/device_performance.dart';
+import '../services/music/music_playback_service.dart';
+import '../services/theme_music_player.dart';
 import '../services/fullscreen_state_manager.dart';
 import 'package:flutter/services.dart';
 import 'package:plezy/utils/platform_detector.dart';
@@ -1009,6 +1011,26 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     });
   }
 
+  /// Plezy+: the theme music of a movie, show or season, quietly, while this
+  /// page is in front (not over music playback, not offline).
+  Future<void> _startThemeMusic(ThemeMusicClient client, MediaItem item) async {
+    if (!ThemeMusicPlayer.supported || widget.isOffline) return;
+    if (!(item.isMovie || item.isShow || item.isSeason)) return;
+    final volume = SettingsService.instance.read(SettingsService.plezyThemeMusicVolume);
+    if (volume <= 0) return;
+    try {
+      if (context.read<MusicPlaybackService>().isPlaying) return;
+      final url = await client.themeMusicUrl(item.id, raw: item.raw);
+      if (url == null || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      await ThemeMusicPlayer.play(url, volume: volume / 100);
+    } catch (error, stackTrace) {
+      appLogger.w('Theme music unavailable for ${item.id}', error: error, stackTrace: stackTrace);
+    }
+  }
+
+  @override
+  void didPushNext() => ThemeMusicPlayer.stop();
+
   @override
   void didPopNext() {
     _invalidatePlaybackProbes(refreshItems: true);
@@ -1132,6 +1154,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   @override
   void dispose() {
+    ThemeMusicPlayer.stop();
     _libraryContentSubscription?.cancel();
     unawaited(_communityRatingsSubscription?.cancel());
     for (final source in _watchlistListenedSources) {
@@ -1854,6 +1877,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
           }
         }),
       );
+      if (client is ThemeMusicClient) unawaited(_startThemeMusic(client as ThemeMusicClient, _fullMetadata ?? base));
     } catch (e) {
       // Fallback to passed metadata on error
       if (!_canUseDetail) return;

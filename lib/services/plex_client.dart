@@ -411,7 +411,8 @@ class PlexClient
         GracefullyCloseable,
         PersonRoleSplitClient,
         ShowCrewClient,
-        ItemMetadataRefreshClient {
+        ItemMetadataRefreshClient,
+        ThemeMusicClient {
   @override
   PlexConfig config;
 
@@ -2763,6 +2764,17 @@ class PlexClient
   @override
   Future<void> refreshLibraryMetadata(String sectionId) async {
     await _getWithFailover('/library/sections/$sectionId/refresh?force=1');
+  }
+
+  /// Plezy+: the item's theme music (`/library/metadata/<id>/theme/<ts>`, or
+  /// the season's or show's), as sent with its full metadata.
+  @override
+  Future<String?> themeMusicUrl(String itemId, {Map<String, Object?>? raw}) async {
+    final path = raw?[mediaThemeRawKey];
+    if (path is! String || path.isEmpty) return null;
+    final url = '${config.baseUrl}$path';
+    final token = config.token;
+    return token == null ? url : '$url${path.contains('?') ? '&' : '?'}X-Plex-Token=$token';
   }
 
   /// Plezy+: "Metadaten aktualisieren" for one item, as in Plex Web

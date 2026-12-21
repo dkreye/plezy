@@ -288,7 +288,8 @@ class JellyfinClient
         GracefullyCloseable,
         PersonRoleSplitClient,
         ShowCrewClient,
-        ItemMetadataRefreshClient {
+        ItemMetadataRefreshClient,
+        ThemeMusicClient {
   JellyfinClient._({required this._connection, required this._http, FavoriteChannelsRepository? favoritesRepository})
     : _favoritesRepository = favoritesRepository ?? const SharedPreferencesFavoriteChannelsRepository(),
       _paths = MediaBrowserPaths(dialect: _connection.dialect, userId: _connection.userId);
