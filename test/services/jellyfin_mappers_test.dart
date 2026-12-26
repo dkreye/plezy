@@ -142,6 +142,45 @@ void main() {
       expect(item.ratings, isNull);
     });
 
+    test('maps the named ratings and own rating of a Jellyfin+ server', () {
+      final item = JellyfinMappers.mediaItem(
+        {
+          'Id': 'movie-1',
+          'Type': 'Movie',
+          'CommunityRating': 7.1,
+          'CriticRating': 50,
+          'UserData': {'Rating': 8.0},
+          'Ratings': [
+            {'Source': 'imdb', 'Value': 7.7, 'Votes': 1234},
+            {'Source': 'rottenTomatoesCritic', 'Value': 8.7},
+            {'Source': 'nfo', 'Value': 9},
+          ],
+        },
+        serverId: ServerId(_serverId),
+        absolutizer: null,
+      )!;
+
+      expect(item.userRating, 8.0);
+      expect(item.ratings?.map((r) => (r.source, r.value)), [('nfo', 9.0), ('rottenTomatoesCritic', 8.7), ('imdb', 7.7)]);
+    });
+
+    test('keeps the server scores beside a lone NFO rating', () {
+      final item = JellyfinMappers.mediaItem(
+        {
+          'Id': 'movie-1',
+          'Type': 'Movie',
+          'CommunityRating': 7.1,
+          'Ratings': [
+            {'Source': 'nfo', 'Value': 9},
+          ],
+        },
+        serverId: ServerId(_serverId),
+        absolutizer: null,
+      )!;
+
+      expect(item.ratings?.map((r) => r.source), ['nfo', 'audience']);
+    });
+
     test('reports no ratings when the server sent neither score', () {
       final item = JellyfinMappers.mediaItem(
         {'Id': 'movie-bare', 'Type': 'Movie'},

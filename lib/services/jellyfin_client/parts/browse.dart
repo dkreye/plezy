@@ -443,6 +443,16 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
         type: 'filter',
         operators: valueOperators,
       ),
+      // Plezy+: needs a Jellyfin+ server, others ignore it.
+      if (dialect == MediaBrowserDialect.jellyfin && libraryKind?.isMusic != true)
+        MediaFilter(
+          filter: MediaFilterField.userRating,
+          filterType: MediaFilterType.integer,
+          key: '',
+          title: t.libraries.sortLabels.userRating,
+          type: 'filter',
+          operators: const [LibraryFilterOperator.atLeast, LibraryFilterOperator.atMost],
+        ),
     ];
     final data = await _safeFetchFilterPayload(libraryId);
     if (data == null) return LibraryFilterResult(filters: filters, cachedValues: const {});
@@ -639,6 +649,14 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
         title: t.libraries.sortLabels.criticRating,
         defaultDirection: 'desc',
       ),
+      // Plezy+: needs a Jellyfin+ server, others sort by title instead.
+      if (dialect == MediaBrowserDialect.jellyfin)
+        MediaSort(
+          key: 'userRating',
+          descKey: 'userRating:desc',
+          title: t.libraries.sortLabels.userRating,
+          defaultDirection: 'desc',
+        ),
       MediaSort(
         key: 'addedAt',
         descKey: 'addedAt:desc',

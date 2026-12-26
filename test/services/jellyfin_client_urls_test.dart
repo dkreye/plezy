@@ -426,6 +426,7 @@ void main() {
         'title',
         'rating',
         'criticRating',
+        'userRating',
         'addedAt',
         'lastViewedAt',
         'viewCount',
@@ -446,6 +447,7 @@ void main() {
         'title',
         'rating',
         'criticRating',
+        'userRating',
         'addedAt',
         'episode.addedAt',
         'lastViewedAt',
@@ -2898,7 +2900,8 @@ void main() {
       expect(paths, contains('/Shows/folder%2Fshow%20%231%3Fx/Episodes'));
       expect(paths, contains('/UserPlayedItems/folder%2Fitem%20%231%3Fx'));
       expect(paths.where((p) => p == '/UserPlayedItems/folder%2Fitem%20%231%3Fx'), hasLength(2));
-      expect(paths.where((p) => p == '/UserItems/folder%2Fitem%20%231%3Fx/Rating'), hasLength(2));
+      expect(paths, contains('/UserItems/folder%2Fitem%20%231%3Fx/UserData'));
+      expect(paths, contains('/UserItems/folder%2Fitem%20%231%3Fx/Rating'));
     });
 
     test('removeFromContinueWatching is unsupported for Jellyfin and does not call the server', () async {
@@ -3567,6 +3570,7 @@ void main() {
       expect(result.filters.map((filter) => filter.filter), [
         'unwatched',
         'favorite',
+        'userRating',
         'genre',
         'year',
         'contentRating',

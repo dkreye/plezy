@@ -11,6 +11,45 @@
 /// generated codec.
 library;
 
+import 'package:collection/collection.dart';
+
+/// Plezy+: [MediaRatingSource.source] of the library owner's own score, which
+/// a Jellyfin+ server reads from `<userrating>` in the .nfo file and shows to
+/// every user. It has no brand badge and draws as a star in the text colour,
+/// unlike the viewer's own yellow one.
+const String nfoRatingSource = 'nfo';
+
+/// The order scores are shown in: the library owner's, Rotten Tomatoes' two
+/// panels, IMDb, TMDB, Metacritic and Letterboxd, then the trackers' own.
+/// Sources outside it (Plex's and Jellyfin's unattributed `critic`/`audience`)
+/// follow in their own order.
+const List<String> _displayOrder = [
+  nfoRatingSource,
+  'rottenTomatoesCritic',
+  'rottenTomatoesAudience',
+  'imdb',
+  'tmdb',
+  'metacritic',
+  'letterboxd',
+  'trakt',
+  'simkl',
+  'mal',
+  'anilist',
+];
+
+/// Sorts [ratings] in place by [_displayOrder] and returns it.
+List<MediaRatingSource> inRatingDisplayOrder(List<MediaRatingSource> ratings) {
+  int rank(MediaRatingSource rating) {
+    // Plex's unsplit Rotten Tomatoes key is the Tomatometer.
+    final index = _displayOrder.indexOf(rating.source == 'rottenTomatoes' ? 'rottenTomatoesCritic' : rating.source);
+    return index < 0 ? _displayOrder.length : index;
+  }
+
+  // Stable, so sources outside the order keep theirs.
+  mergeSort(ratings, compare: (a, b) => rank(a).compareTo(rank(b)));
+  return ratings;
+}
+
 class MediaRatingSource {
   /// Stable, lowercase source key: `imdb`, `tmdb`, `rottenTomatoesCritic`,
   /// `rottenTomatoesAudience`, `metacritic`, `letterboxd`, `simkl`, `mal`,

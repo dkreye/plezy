@@ -91,6 +91,9 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Die TV-Kurzinfo (Startseite, Bibliotheken) lädt dafür nach kurzer Verweildauer den vollständigen Eintrag; die Ergebnisse werden je Eintrag zwischengespeichert.
 - Auch sonst steht die eigene Bewertung überall auf der Zehner-Skala mit gelbem Stern (Bewertungs-Schaltfläche, Episodenkarten). Startseiten-Karussell, Kartenliste und Ordneransicht zeigen statt der namenlosen Listen-Bewertung die eigene; Katalogeinträge (Trakt usw.) behalten die ihrer Quelle.
 
+- Jellyfin: Die eigene Bewertung ist wie bei Plex eine Sterne-Bewertung von 0 bis 10 und ersetzt das Herz (Favorit) in den Details. Emby behält das Herz.
+- Mit Jellyfin+ (`dkreye/jellyfin`) zusätzlich alle Bewertungen, die der Server liefert (`Ratings`: IMDb, Rotten Tomatoes Kritiker/Publikum, TMDB, Metacritic, Letterboxd, Trakt). `<userrating>` aus der .nfo-Datei steht als weißer Stern (Textfarbe) an erster Stelle, für alle Benutzer gleich; der gelbe Stern bleibt die Bewertung des Benutzers. Bibliotheken lassen sich nach der eigenen Bewertung sortieren und filtern.
+
 ### Versionen
 - Die Versionsauswahl (Wiedergabe, Download, Watch Together) zeigt statt der technischen Angaben den Versionsnamen aus dem Dateinamen: den Teil nach dem letzten „ - “ ohne Endung („Buddy Buddy (1981) - 528p.mkv“ → „528p“, auch Sprachkürzel wie „en“).
 - Nur bei mehreren Versionen und nur, wenn jede Version einen eigenen, unterschiedlichen Namen ergibt; sonst bleiben die technischen Angaben. Benutzer mit eingeschränktem Zugriff bekommen von Plex keine Dateipfade und sehen ebenfalls die Technik.

@@ -3,6 +3,7 @@
 library;
 
 import '../i18n/strings.g.dart';
+import '../media/media_rating.dart';
 import '../models/catalog/catalog_item.dart';
 import '../widgets/catalog_source_logo.dart';
 
@@ -71,6 +72,7 @@ String? ratingSourceLabel(String source) => switch (source) {
   'mal' => t.common.ratingSource.mal,
   'anilist' => t.common.ratingSource.anilist,
   'trakt' => t.common.ratingSource.trakt,
+  nfoRatingSource => 'NFO',
   _ => null,
 };
 

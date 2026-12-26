@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:clock/clock.dart';
-import 'package:collection/collection.dart';
 
 import '../../media/media_kind.dart';
 import '../../media/media_rating.dart';
@@ -13,23 +12,6 @@ import 'catalog_source.dart';
 
 /// One provider's community scores for a title.
 typedef CommunityRatingsAnswer = ({CatalogSourceId origin, List<MediaRatingSource> ratings});
-
-/// The order scores are shown in: Rotten Tomatoes' two panels, IMDb, TMDB,
-/// Metacritic and Letterboxd, then the trackers' own. Sources outside it
-/// (Plex's and Jellyfin's unattributed `critic`/`audience`) follow in their
-/// own order.
-const List<String> _displayOrder = [
-  'rottenTomatoesCritic',
-  'rottenTomatoesAudience',
-  'imdb',
-  'tmdb',
-  'metacritic',
-  'letterboxd',
-  'trakt',
-  'simkl',
-  'mal',
-  'anilist',
-];
 
 /// The source key a provider files its own score under; null for MDBList,
 /// which reports only other sites' scores.
@@ -56,7 +38,7 @@ List<MediaRatingSource> mergeCommunityRatings(Iterable<CommunityRatingsAnswer> a
       }
     }
   }
-  return _inDisplayOrder([for (final entry in best.values) entry.rating]);
+  return inRatingDisplayOrder([for (final entry in best.values) entry.rating]);
 }
 
 int _precedence(String source, CatalogSourceId origin) {
@@ -76,7 +58,7 @@ int _precedence(String source, CatalogSourceId origin) {
 List<MediaRatingSource> withCommunityRatings(List<MediaRatingSource> own, List<MediaRatingSource> community) {
   if (community.isEmpty) return own;
   final covered = {for (final rating in community) _identity(rating.source)};
-  return _inDisplayOrder([
+  return inRatingDisplayOrder([
     ...community,
     for (final rating in own)
       if (!covered.contains(_identity(rating.source))) rating,
@@ -85,17 +67,6 @@ List<MediaRatingSource> withCommunityRatings(List<MediaRatingSource> own, List<M
 
 /// Plex's unsplit Rotten Tomatoes key is the Tomatometer.
 String _identity(String source) => source == 'rottenTomatoes' ? 'rottenTomatoesCritic' : source;
-
-List<MediaRatingSource> _inDisplayOrder(List<MediaRatingSource> ratings) {
-  int rank(MediaRatingSource rating) {
-    final index = _displayOrder.indexOf(_identity(rating.source));
-    return index < 0 ? _displayOrder.length : index;
-  }
-
-  // Stable, so sources outside the order keep theirs.
-  mergeSort(ratings, compare: (a, b) => rank(a).compareTo(rank(b)));
-  return ratings;
-}
 
 /// Asks every [CatalogCommunityRatings] provider for a title's scores at once
 /// and keeps each answer per provider and title for [ttl] (the services
