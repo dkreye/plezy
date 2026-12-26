@@ -717,7 +717,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
 
     if (libraryType?.toLowerCase() == 'show') {
       sorts.insert(
-        4,
+        sorts.indexWhere((sort) => sort.key == 'addedAt') + 1,
         MediaSort(
           key: 'episode.addedAt',
           descKey: 'episode.addedAt:desc',
