@@ -20,6 +20,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Alle Editionen eines Films (gleiche guid in derselben Bibliothek), Standard zuerst als `<Standard>`, die übrigen mit ihrem Editionsnamen.
 - Erscheint nur, wenn es mehr als eine Edition gibt.
 - Direkt unter dem Kopfbereich, vor der Besetzung – auf TV wie auf Handy/Desktop.
+- Auch für Jellyfin, wenn der Server Jellyfin+ ist (`dkreye/jellyfin`, Branch `jellyfin-plus`): Er liefert das Feld `Edition` und die Editionen über `/Movies/<id>/Editions`. Ohne diese Abfrage (normales Jellyfin, Emby) entfällt die Reihe.
 
 ### Detailseite: eine Reihe je Sammlung
 - Jede manuelle Sammlung des Eintrags bekommt eine eigene Reihe, dazu die gleichnamigen Sammlungen aus anderen Bibliotheken.

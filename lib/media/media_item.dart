@@ -505,8 +505,12 @@ sealed class MediaItem with _$MediaItem {
   /// mirrors that convention from `Artists`).
   String? get trackArtistTitle => kind == MediaKind.track ? (originalTitle ?? albumArtistTitle) : null;
 
-  /// Plex-only edition label. Jellyfin returns null.
-  String? get editionTitle => null;
+  /// Edition label. Plex has its own field; a Jellyfin+ server sends `Edition`
+  /// on its movies, a stock Jellyfin or Emby server nothing.
+  String? get editionTitle {
+    final edition = raw?['Edition'];
+    return edition is String && edition.isNotEmpty ? edition : null;
+  }
 
   /// Plex marks unmatched home-video items ("Other Videos" libraries, agent
   /// `tv.plex.agents.none`) as `type="movie"` with `subtype="clip"`. They keep

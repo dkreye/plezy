@@ -2471,6 +2471,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
 
   @override
   Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async {
+    final editions = _movieEditionsHub(id);
     final response = await _http.get(
       '/Items/${_segment(id)}/Similar',
       queryParameters: {
@@ -2482,6 +2483,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     );
     throwIfHttpError(response);
     return [
+      ?await editions,
       JellyfinMappers.syntheticHub(
         mapItem: _mapItem,
         identifier: 'item.$id.similar',
@@ -2492,6 +2494,39 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
         serverName: serverName,
       ),
     ].where((h) => h.items.isNotEmpty).toList();
+  }
+
+  /// Plezy+: the editions row of a movie, as on Plex, from the `Editions`
+  /// route of a Jellyfin+ server (standard edition first). Null when there is
+  /// only one edition, for other kinds, and on servers without that route.
+  Future<MediaHub?> _movieEditionsHub(String id) async {
+    if (dialect != MediaBrowserDialect.jellyfin) return null;
+    try {
+      final response = await _http.get(
+        '/Movies/${_segment(id)}/Editions',
+        queryParameters: {'userId': connection.userId, 'Fields': _browseFields, ...jellyfinImageQueryParameters},
+      );
+      if (response.statusCode != 200) return null;
+      final editions = _mapItems(_itemsArray(response.data));
+      if (editions.length < 2) return null;
+      return MediaHub(
+        id: 'plezy.editions.$id',
+        identifier: editionsHubIdentifier,
+        title: LocaleSettings.currentLocale == AppLocale.de ? 'Editionen' : 'Editions',
+        type: 'movie',
+        items: [
+          // The card's title names the edition, so its info line must not.
+          for (final e in editions)
+            e.copyWith(title: e.editionTitle ?? '<Standard>', raw: {...?e.raw}..remove('Edition')),
+        ],
+        size: editions.length,
+        serverId: serverId,
+        serverName: serverName,
+      );
+    } catch (e, st) {
+      appLogger.w('Failed to load editions', error: e, stackTrace: st);
+      return null;
+    }
   }
 
   /// Both dialects expose local trailers separately from special features.
