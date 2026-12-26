@@ -5,14 +5,14 @@ mixin _JellyfinCollectionMethods on _JellyfinClientInternals {
   static const int _membershipBoxSetPageSize = 200;
 
   /// BoxSets live in a single server-wide collections folder, not under each
-  /// library. Both dialects discard `ParentId` for a BoxSet-only query —
-  /// Emby nulls it outright, Jellyfin does the same (10.11+ additionally
-  /// scopes by linked-child ancestors only when the parent is a real
-  /// library). The collections view is therefore only a gate, not a scope:
-  /// servers where the virtual folder is missing, renamed, or recreated with
-  /// a new id would list nothing while collections still exist (#2373).
-  /// Querying globally matches what the Emby/Jellyfin per-library Collections
-  /// tabs actually return.
+  /// library, and the query never asks for that folder: servers where it is
+  /// missing, renamed, or recreated with a new id would list nothing while
+  /// collections still exist (#2373).
+  ///
+  /// Plezy+: Jellyfin reads `ParentId` of a real library as "BoxSets with at
+  /// least one item from it", which is what the library's Collections tab
+  /// shows. An empty [libraryId] asks for every BoxSet. Emby discards the
+  /// parameter, so it always lists all.
   @override
   Future<LibraryPage<MediaItem>> fetchCollectionsPage(
     String libraryId, {
@@ -27,6 +27,7 @@ mixin _JellyfinCollectionMethods on _JellyfinClientInternals {
       queryParameters: {
         'userId': connection.userId,
         'IncludeItemTypes': 'BoxSet',
+        if (dialect == MediaBrowserDialect.jellyfin && libraryId.isNotEmpty) 'ParentId': libraryId,
         'Recursive': 'true',
         'StartIndex': s.toString(),
         'Limit': pageSize.toString(),
