@@ -93,8 +93,10 @@ class JellyfinSequentialLauncher extends MediaListPlaybackLauncher {
         } else if (client is JellyfinClient) {
           final all = await client.fetchPlayableDescendants(facts.id, abort: abort);
           // Plezy+: a collection opened from a library plays what it shows there.
-          final libraryId = item is MediaItem && client.dialect == MediaBrowserDialect.jellyfin ? item.libraryId : null;
-          items = libraryId == null ? all : await client.itemsInLibrary(all, libraryId, abort: abort);
+          final libraryId = item is MediaItem ? item.libraryId : null;
+          items = libraryId == null || client.dialect != MediaBrowserDialect.jellyfin
+              ? all
+              : await client.itemsInLibrary(all, libraryId, abort: abort);
         } else {
           // Test/back-end compatibility: the neutral interface intentionally
           // does not bind unrelated complete-list callers to launch lifetime.
