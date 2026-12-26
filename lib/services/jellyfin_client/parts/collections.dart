@@ -39,7 +39,56 @@ mixin _JellyfinCollectionMethods on _JellyfinClientInternals {
       abort: abort,
     );
     throwIfHttpError(response);
-    return _pagedItems(response.data, offset: s, requestedSize: pageSize, map: _mapItems);
+    return _pagedItems(
+      response.data,
+      offset: s,
+      requestedSize: pageSize,
+      map: (items) => _stampCollectionLibrary(_mapItems(items), libraryId),
+    );
+  }
+
+  /// Plezy+: [items] with every collection remembering the library it was
+  /// listed in, so opening it shows that library's items only.
+  @override
+  List<MediaItem> _stampCollectionLibrary(List<MediaItem> items, String libraryId) =>
+      dialect != MediaBrowserDialect.jellyfin || libraryId.isEmpty
+      ? items
+      : [
+          for (final item in items)
+            if (item.kind == MediaKind.collection) item.copyWith(libraryId: libraryId) else item,
+        ];
+
+  /// Plezy+: those of [items] that belong to [libraryId], in their order.
+  /// `/Items` takes one parent only, so a collection is read whole and its ids
+  /// are then narrowed to the library here.
+  Future<List<MediaItem>> itemsInLibrary(List<MediaItem> items, String libraryId, {AbortController? abort}) async {
+    // Ids travel in the URL, 33 characters each.
+    const batchSize = 100;
+    final inLibrary = <String>{};
+    for (var start = 0; start < items.length; start += batchSize) {
+      final response = await _http.get(
+        '/Items',
+        queryParameters: {
+          'userId': connection.userId,
+          'ParentId': libraryId,
+          'Recursive': 'true',
+          'Ids': items.skip(start).take(batchSize).map((item) => item.id).join(','),
+          'EnableImages': 'false',
+          'EnableUserData': 'false',
+          'EnableTotalRecordCount': 'false',
+        },
+        abort: abort,
+      );
+      throwIfHttpError(response);
+      inLibrary.addAll([
+        for (final item in _itemsArray(response.data))
+          if (item['Id'] case final String id) id,
+      ]);
+    }
+    return [
+      for (final item in items)
+        if (inLibrary.contains(item.id)) item,
+    ];
   }
 
   @override
@@ -52,6 +101,16 @@ mixin _JellyfinCollectionMethods on _JellyfinClientInternals {
     String? libraryTitle,
   }) async {
     final s = start ?? 0;
+    if (dialect == MediaBrowserDialect.jellyfin && libraryId != null && libraryId.isNotEmpty) {
+      final all = await drainPages<MediaItem>(
+        (start, size) => fetchCollectionPage(collectionId, start: start, size: size, abort: abort),
+        pageSize: _membershipBoxSetPageSize,
+        abort: abort,
+      );
+      final items = await itemsInLibrary(all, libraryId, abort: abort);
+      final page = items.skip(s);
+      return LibraryPage(items: (size == null ? page : page.take(size)).toList(), totalCount: items.length, offset: s);
+    }
     final response = await _http.get(
       '/Items',
       queryParameters: {

@@ -403,7 +403,12 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     final total = rawTotal is int && !totalUnreliable
         ? rawTotal
         : fallbackPageTotal(offset: query.offset, itemCount: items.length, requestedSize: query.limit);
-    return LibraryPage<MediaItem>(items: _mapItems(items), totalCount: total, offset: query.offset);
+    // A server that groups movies into collections lists those here too.
+    return LibraryPage<MediaItem>(
+      items: _stampCollectionLibrary(_mapItems(items), libraryId),
+      totalCount: total,
+      offset: query.offset,
+    );
   }
 
   /// Jellyfin's `/Items/Filters` returns Genres / OfficialRatings / Tags /

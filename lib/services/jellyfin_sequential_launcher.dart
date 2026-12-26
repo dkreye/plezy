@@ -1,5 +1,6 @@
 import 'dart:math';
 import '../media/ids.dart';
+import '../media/media_browser_dialect.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -90,7 +91,10 @@ class JellyfinSequentialLauncher extends MediaListPlaybackLauncher {
         if (facts.isPlaylist) {
           items = await fetchAllPlaylistItems(client, facts.id, abort: abort);
         } else if (client is JellyfinClient) {
-          items = await client.fetchPlayableDescendants(facts.id, abort: abort);
+          final all = await client.fetchPlayableDescendants(facts.id, abort: abort);
+          // Plezy+: a collection opened from a library plays what it shows there.
+          final libraryId = item is MediaItem && client.dialect == MediaBrowserDialect.jellyfin ? item.libraryId : null;
+          items = libraryId == null ? all : await client.itemsInLibrary(all, libraryId, abort: abort);
         } else {
           // Test/back-end compatibility: the neutral interface intentionally
           // does not bind unrelated complete-list callers to launch lifetime.

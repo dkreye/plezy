@@ -5184,6 +5184,48 @@ void main() {
       expect(viewsRequested, isFalse);
     });
 
+    test('a collection opened from a library shows only that library\'s items', () async {
+      final mock = MockClient((req) async {
+        final query = req.url.queryParameters;
+        if (query['IncludeItemTypes'] == 'BoxSet') {
+          return jsonResponse({
+            'TotalRecordCount': 1,
+            'Items': [
+              {'Id': 'collection-1', 'Name': 'Collection 1', 'Type': 'BoxSet'},
+            ],
+          });
+        }
+        if (query['ParentId'] == 'collection-1') {
+          return jsonResponse({
+            'TotalRecordCount': 3,
+            'Items': [
+              for (final id in ['c', 'a', 'b']) {'Id': id, 'Name': id, 'Type': 'Movie'},
+            ],
+          });
+        }
+        expect(query['ParentId'], 'lib-movies');
+        expect(query['Ids'], 'c,a,b');
+        expect(query['Recursive'], 'true');
+        return jsonResponse({
+          'Items': [
+            for (final id in ['b', 'c']) {'Id': id, 'Name': id, 'Type': 'Movie'},
+          ],
+        });
+      });
+      final client = JellyfinClient.forTesting(connection: _conn(), httpClient: mock);
+      addTearDown(client.close);
+
+      final collection = (await client.fetchCollectionsPage('lib-movies')).items.single;
+      expect(collection.libraryId, 'lib-movies');
+
+      final page = await client.fetchCollectionPage(collection.id, start: 0, size: 200, libraryId: collection.libraryId);
+      expect(page.items.map((item) => item.id), ['c', 'b']);
+      expect(page.totalCount, 2);
+
+      final whole = await client.fetchCollectionPage(collection.id, start: 0, size: 200);
+      expect(whole.items, hasLength(3));
+    });
+
     test('fetchCollectionPage uses Jellyfin item paging', () async {
       Uri? itemsRequest;
       final mock = MockClient((req) async {
