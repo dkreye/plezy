@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../i18n/strings.g.dart';
+import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_item_types.dart';
 import '../media/media_rating.dart';
@@ -331,6 +332,11 @@ class TvSpotlightBackground extends StatelessWidget {
     final c = client;
     if (c == null || !allowNetwork || !(media.isMovie || media.isShow || media.isEpisode)) {
       return _buildMetadataLineWith(context, media, null);
+    }
+    // Jellyfin's rows already carry every score. The copies [_FullRatings]
+    // keeps for the session would hide what the server has read since.
+    if (media.backend == MediaBackend.jellyfin) {
+      return _buildMetadataLineWith(context, media, mediaRatingsFor(media));
     }
     return _FullRatings(
       key: ValueKey(media.globalKey),
