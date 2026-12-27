@@ -2470,14 +2470,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     );
   }
 
-  /// Focus the first visible section above cast: season tabs → overview → play button.
-  /// Shared by cast UP, extras UP, and related hub UP handlers.
-  void _focusSectionAboveCast() {
-    final metadata = _metadata;
-    if (metadata.isShow && !_showEpisodesDirectly && _seasons.isNotEmpty && _seasonTabFocusNodes.isNotEmpty) {
-      _seasonTabFocusNodes[_selectedSeasonIndex].requestFocus();
-      _scrollSectionIntoView(_seasonsSectionKey);
-    } else if (!PlatformDetector.isTV() && metadata.summary != null && metadata.summary!.isNotEmpty) {
+  /// Focus the first visible section above the editions row: overview → play button.
+  void _focusSectionAboveEditions() {
+    if (!PlatformDetector.isTV() && _metadata.summary?.isNotEmpty == true) {
       _overviewFocusNode.requestFocus();
       _scrollSectionIntoView(_overviewSectionKey);
     } else {
@@ -2486,7 +2481,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
   }
 
-  /// Focus the first visible section above extras: crew → cast → editions → season tabs → overview → play button.
+  /// Focus the first visible section above extras: crew → cast → episodes → season tabs → editions → overview → play button.
   void _focusSectionAboveExtras() {
     if (_crewRoles(_metadata).isNotEmpty) {
       _focusCrewSection();
@@ -2495,9 +2490,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     }
   }
 
-  // Plezy+: on the phone layout the editions row (the first related hub)
-  // sits right below the hero, ahead of the cast, as on TV.
+  // Plezy+: the editions row (the first related hub) comes ahead of episodes
+  // and cast, as on TV: the edition is chosen before the episode.
   bool get _editionsFirst => _relatedHubs.isNotEmpty && _relatedHubs.first.identifier == editionsHubIdentifier;
+
+  bool get _hasSeasonTabs =>
+      _metadata.isShow && !_showEpisodesDirectly && _seasons.isNotEmpty && _seasonTabFocusNodes.isNotEmpty;
 
   /// Index of the first related hub shown below cast, crew and extras.
   int get _relatedStart => _editionsFirst ? 1 : 0;
@@ -2652,10 +2650,19 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   /// Focus the first available content section after the overview.
   void _focusBelowOverview() {
+    // DOWN order: editions → season tabs → episodes → cast → crew → extras → related hubs → info rows.
+    if (_editionsFirst) {
+      _relatedHubKeys.first.currentState?.requestFocusFromMemory();
+      return;
+    }
+
+    _focusBelowEditions();
+  }
+
+  void _focusBelowEditions() {
     final metadata = _metadata;
 
-    // DOWN order: season tabs → episodes → editions → cast → crew → extras → related hubs → info rows.
-    if (metadata.isShow && !_showEpisodesDirectly && _seasons.isNotEmpty && _seasonTabFocusNodes.isNotEmpty) {
+    if (_hasSeasonTabs) {
       _seasonTabFocusNodes[_selectedSeasonIndex].requestFocus();
       _scrollSectionIntoView(_seasonsSectionKey);
       return;
@@ -2664,11 +2671,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (_episodes.isNotEmpty) {
       _firstEpisodeFocusNode.requestFocus();
       _scrollSectionIntoView(_seasonsSectionKey);
-      return;
-    }
-
-    if (_editionsFirst) {
-      _relatedHubKeys.first.currentState?.requestFocusFromMemory();
       return;
     }
 
@@ -2842,6 +2844,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                             _scrollSeasonTabIntoView(newIndex);
                           }
                         : null,
+                    onNavigateUp: _editionsFirst ? _focusEditionsOrAbove : null,
                     onNavigateDown: () {
                       if (PlatformDetector.isTV()) {
                         _tvDetailRailKey.currentState?.requestFocus();
@@ -2957,21 +2960,24 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   void _focusSectionDirectlyAboveCast() {
-    if (_editionsFirst) {
-      _relatedHubKeys.first.currentState?.requestFocusFromMemory();
-    } else {
-      _focusSectionAboveEditions();
-    }
-  }
-
-  void _focusSectionAboveEditions() {
     if (_episodes.isNotEmpty) {
       final useLastEpisode = _episodes.length > 1;
       if (useLastEpisode) _suppressNextLastEpisodeFocusLoad = true;
       final target = useLastEpisode ? _lastEpisodeFocusNode : _firstEpisodeFocusNode;
       target.requestFocus();
+    } else if (_hasSeasonTabs) {
+      _seasonTabFocusNodes[_selectedSeasonIndex].requestFocus();
+      _scrollSectionIntoView(_seasonsSectionKey);
     } else {
-      _focusSectionAboveCast();
+      _focusEditionsOrAbove();
+    }
+  }
+
+  void _focusEditionsOrAbove() {
+    if (_editionsFirst) {
+      _relatedHubKeys.first.currentState?.requestFocusFromMemory();
+    } else {
+      _focusSectionAboveEditions();
     }
   }
 
@@ -2991,13 +2997,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     if (_editionsFirst && hubIndex == 0) {
       if (isUp) {
         _focusSectionAboveEditions();
-      } else if (_metadata.roles != null && _metadata.roles!.isNotEmpty) {
-        _castStripKey.currentState?.requestFocus();
-        _scrollSectionIntoView(_castSectionKey);
-      } else if (_crewRoles(_metadata).isNotEmpty) {
-        _focusCrewSection();
       } else {
-        _focusSectionBelowCast();
+        _focusBelowEditions();
       }
       return true;
     }
@@ -3114,12 +3115,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               ? () {
                   if (!_showEpisodesDirectly) {
                     _focusSelectedSeasonTab();
-                  } else if (!PlatformDetector.isTV() && _metadata.summary?.isNotEmpty == true) {
-                    _overviewFocusNode.requestFocus();
-                    _scrollSectionIntoView(_overviewSectionKey);
                   } else {
-                    _scrollController.animateTo(0, duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
-                    _playButtonFocusNode.requestFocus();
+                    _focusEditionsOrAbove();
                   }
                 }
               : null,
@@ -3760,6 +3757,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                 const SizedBox(height: 12),
                               ],
 
+                              // Plezy+: editions ahead of episodes and cast, as on TV.
+                              if (_editionsFirst) ...[_buildRelatedHubSection(0), SizedBox(height: isTv ? 28 : 8)],
+
                               // Seasons / Episodes (for TV shows and seasons)
                               if (isShow && !_showEpisodesDirectly) ...[
                                 // Season tabs + inline episodes
@@ -3805,9 +3805,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                                   _sectionEmpty(context, t.messages.noEpisodesFoundGeneral),
                                 SizedBox(height: isTv ? 24 : 12),
                               ],
-
-                              // Plezy+: editions ahead of the cast, as on TV.
-                              if (_editionsFirst) ...[_buildRelatedHubSection(0), SizedBox(height: isTv ? 28 : 8)],
 
                               // Cast
                               if (metadata.roles != null && metadata.roles!.isNotEmpty) ...[
@@ -4563,6 +4560,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
 
   List<MediaHub> _tvDetailHubs(MediaItem metadata) {
     final hubs = <MediaHub>[];
+    // The editions row leads the rows below the hero, ahead of episodes and cast.
+    hubs.addAll(_relatedHubs.where((hub) => hub.identifier == editionsHubIdentifier && hub.items.isNotEmpty));
     if (metadata.isShow && !_showEpisodesDirectly && _seasonsLoadFailed) {
       hubs.add(
         MediaHub(
@@ -4616,8 +4615,6 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         );
       }
     }
-    // The editions row leads the rows below the hero, ahead of the cast.
-    hubs.addAll(_relatedHubs.where((hub) => hub.identifier == editionsHubIdentifier && hub.items.isNotEmpty));
     final actors = _tvDetailActorItems(metadata);
     if (actors.isNotEmpty) {
       hubs.add(

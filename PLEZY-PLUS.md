@@ -19,7 +19,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 ### Detailseite: Editionen-Reihe
 - Alle Editionen eines Films (gleiche guid in derselben Bibliothek), Standard zuerst als `<Standard>`, die übrigen mit ihrem Editionsnamen.
 - Erscheint nur, wenn es mehr als eine Edition gibt.
-- Direkt unter dem Kopfbereich, vor der Besetzung – auf TV wie auf Handy/Desktop.
+- Direkt unter dem Kopfbereich, vor der Besetzung und bei Serien vor den Episoden – auf TV wie auf Handy/Desktop.
 - Auch für Jellyfin, wenn der Server Jellyfin+ ist (`dkreye/jellyfin`, Branch `jellyfin-plus`): Er liefert das Feld `Edition` und die Editionen über `/Movies/<id>/Editions`, für Filme und Serien. Bei Plex gibt es Editionen nur für Filme. Ohne diese Abfrage (normales Jellyfin, Emby) entfällt die Reihe.
 
 ### Detailseite: eine Reihe je Sammlung

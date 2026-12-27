@@ -54,6 +54,7 @@ import 'package:plezy/widgets/episode_card.dart';
 import 'package:plezy/widgets/fitted_metadata_line.dart';
 import 'package:plezy/widgets/fitting_title_text.dart';
 import 'package:plezy/widgets/focusable_tab_chip.dart';
+import 'package:plezy/widgets/hub_section.dart';
 import 'package:plezy/widgets/tv_browse_rail.dart';
 import 'package:plezy/widgets/media_card.dart';
 import 'package:plezy/widgets/media_details_sheet.dart';
@@ -2427,6 +2428,50 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'overview');
     });
 
+    testWidgets('editions of a show come before its episodes', (tester) async {
+      final show = buildShow(summary: 'A short overview.');
+      final client = singleSeasonClient(show);
+      client.relatedHubs = [
+        MediaHub(
+          id: 'editions',
+          identifier: editionsHubIdentifier,
+          title: 'Editions',
+          type: 'show',
+          items: [
+            show,
+            show.copyWith(id: 'show_2'),
+          ],
+          size: 2,
+        ),
+      ];
+      await pumpPhoneDetail(tester, client, show);
+
+      final row = find.byType(HubSection);
+      expect(row, findsOneWidget);
+      expect(tester.getTopLeft(row).dy, lessThan(tester.getTopLeft(find.byType(EpisodeCard).first).dy));
+
+      bool rowFocused() {
+        final context = FocusManager.instance.primaryFocus?.context;
+        return context?.findAncestorWidgetOfExactType<HubSection>() != null;
+      }
+
+      Future<void> press(LogicalKeyboardKey key) async {
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+      }
+
+      overviewFocusNode(tester).requestFocus();
+      await tester.pump();
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(rowFocused(), isTrue);
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'first_episode');
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(rowFocused(), isTrue);
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'overview');
+    });
+
     testWidgets('phone detail focuses requested season tab', (tester) async {
       final show = buildShow();
       final season1 = buildSeason(show, 1);
@@ -3377,6 +3422,8 @@ class _FakeMediaServerClient implements MediaServerClient {
   final childrenPageCalls = <({String parentId, int? start, int? size})>[];
   final thumbnailPaths = <String?>[];
 
+  List<MediaHub> relatedHubs = const [];
+
   /// On-deck episode returned by the next [fetchItemWithOnDeck]; mutate between
   /// loads to model the series being finished.
   MediaItem? onDeckEpisode;
@@ -3510,7 +3557,7 @@ class _FakeMediaServerClient implements MediaServerClient {
   }
 
   @override
-  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => const [];
+  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => relatedHubs;
 
   @override
   String thumbnailUrl(String? path, {int? width, int? height, bool cover = true}) {
