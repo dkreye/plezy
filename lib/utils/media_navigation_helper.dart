@@ -130,6 +130,18 @@ bool shouldOpenEpisodeDetailsForActivation({
   return episodeAction == EpisodeAction.details;
 }
 
+/// Plezy+: a home or music video of a Jellyfin or Emby library opens its detail
+/// page like a movie. Clips of Plex are trailers and extras, which just play;
+/// its home videos come as movies.
+bool shouldOpenClipDetailsForActivation(
+  MediaItem item, {
+  required bool playDirectly,
+  required ContinueWatchingAction continueWatchingAction,
+}) {
+  if (item.backend == MediaBackend.plex) return false;
+  return !playDirectly || continueWatchingAction == ContinueWatchingAction.details;
+}
+
 /// Ask which copy a Continue Watching row should open when the row stands for
 /// several — the same title in a 4K and an HD library, or on two servers.
 /// Returns null when the user dismisses the picker.
@@ -280,7 +292,14 @@ Future<MediaNavigationResult> navigateToMediaItem(
 
     case MediaKind.clip:
     case MediaKind.episode:
-      if (mi.kind == MediaKind.episode && shouldOpenEpisodeDetails) {
+      final opensDetails = mi.kind == MediaKind.episode
+          ? shouldOpenEpisodeDetails
+          : shouldOpenClipDetailsForActivation(
+              mi,
+              playDirectly: playDirectly,
+              continueWatchingAction: continueWatchingAction,
+            );
+      if (opensDetails) {
         return navigateToMediaItemDetails(context, mi, onRefresh: onRefresh, isOffline: isOffline);
       }
       final result = await navigateToVideoPlayer(context, metadata: mi, isOffline: isOffline);

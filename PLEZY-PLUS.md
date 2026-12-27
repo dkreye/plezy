@@ -34,6 +34,9 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Editionen, Sammlungen und „Ähnlich“ laden unabhängig voneinander. Nach spätestens zwei Sekunden erscheint, was da ist; der Rest kommt auf der offenen Seite nach.
 - Scheitert eine dieser Abfragen an der Verbindung oder einer Zeitüberschreitung, wird sie bis zu fünfmal wiederholt, solange die Seite offen ist.
 
+### Detailseite: Heimvideos (Jellyfin/Emby)
+- Heim- und Musikvideos öffnen wie Filme zuerst ihre Detailseite (Titel, Beschreibung, Abspielen, Extras) statt gleich zu starten; „Weiterschauen“ folgt der Einstellung für „Weiterschauen“. Ohne eigenen Hintergrund zeigt die Seite das Vorschaubild. Extras und Trailer starten weiterhin direkt.
+
 ### Detailseite: Crew
 - Nach der Besetzung eine Reihe „Crew“ (TV, Handy, Desktop) mit Regie, Drehbuch und Produktion: Foto, Name und Aufgabe, je Person einmal mit allen Aufgaben („Regie, Drehbuch“). Auswählen öffnet die Filmografie. Gilt für Plex und Emby/Jellyfin.
 - Serien tragen selbst keine Crew. Plezy+ zählt Regie und Drehbuch aus den Folgen und zeigt die häufigsten (höchstens 20) als Crew-Reihe der Serie, nach den übrigen Reihen nachgeladen (Plex und Emby/Jellyfin).

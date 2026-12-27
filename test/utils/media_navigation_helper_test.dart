@@ -60,6 +60,21 @@ void main() {
     expect(target.initialEpisodeId, isNull);
   });
 
+  test('home videos of Jellyfin and Emby open their details, clips of Plex play', () {
+    bool opens(MediaBackend backend, {bool playDirectly = false, bool details = false}) =>
+        shouldOpenClipDetailsForActivation(
+          testMediaItem(id: 'clip', backend: backend, kind: MediaKind.clip),
+          playDirectly: playDirectly,
+          continueWatchingAction: details ? ContinueWatchingAction.details : ContinueWatchingAction.play,
+        );
+
+    expect(opens(MediaBackend.jellyfin), isTrue);
+    expect(opens(MediaBackend.emby), isTrue);
+    expect(opens(MediaBackend.plex), isFalse);
+    expect(opens(MediaBackend.jellyfin, playDirectly: true), isFalse);
+    expect(opens(MediaBackend.jellyfin, playDirectly: true, details: true), isTrue);
+  });
+
   group('episode activation details decision', () {
     test('normal activation uses the episode action setting', () {
       expect(
