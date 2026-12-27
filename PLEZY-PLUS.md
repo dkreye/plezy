@@ -59,6 +59,13 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Die Symbole der Reihen in den Filmdetails richten sich nach der Art der Reihe: Editionen Schere, Sammlungen Bibliothek, „Ähnlich“ Sterne, „Mehr mit …“ Person.
 - Alle Infozeilen folgen derselben Reihenfolge: Jahr, Altersfreigabe, Laufzeit, (Auflösung usw.), eigene Bewertung, externe Bewertungen, Edition – TV-Detailzeile, TV-Kurzinfo, Detail-Kopf (Handy/Desktop, dort mit dem Knopf für die eigene Bewertung an dieser Stelle), Home-Hero, Listenansicht (auch Suchergebnisse) und Ordneransicht. Die Listenansicht zeigt dafür die Bewertungs-Badges statt der Produktionsfirma und blendet bei Platzmangel zuerst Bewertungen, dann Altersfreigabe und Laufzeit aus. Ausnahme ist die Kurzzeile unter Postern im Raster (Bewertung, Jahr, Laufzeit), damit die Bewertung nicht abgeschnitten wird.
 
+### Reihen je Bibliothek (Jellyfin)
+- Der Reiter „Empfohlen“ zeigt bei Film- und Serienbibliotheken nach „Zuletzt hinzugefügt“ drei weitere Reihen: „Zuletzt veröffentlicht“, „Ungesehen“ und „Zuletzt gesehen“. Leere Reihen entfallen. Die Startseite zeigt je Bibliothek „Zuletzt hinzugefügt“, „Zuletzt veröffentlicht“ und „Ungesehen“, und zwar nur für Film- und Serienbibliotheken, nicht für Heimvideos, Musikvideos und Musik.
+- „Zuletzt veröffentlicht“: Filme nach Erscheinungsdatum; bei Serien die neueste Folge je Serie nach Ausstrahlungsdatum.
+- „Ungesehen“: zufällige Auswahl. Sie wechselt bei jedem Start der App; bis dahin fällt nur Gesehenes heraus. Bei Serien nur solche, von denen noch keine Folge gesehen wurde.
+- „Zuletzt gesehen“: vollständig gesehene Filme; bei Serien die, von denen zuletzt eine Folge gesehen wurde.
+- „Alle anzeigen“ gibt es bei Filmen für alle drei, bei Serien nur für „Zuletzt veröffentlicht“.
+
 ### Titelmelodie
 - Android (TV, Handy, Tablet): Auf der Detailseite eines Films, einer Serie oder Staffel spielt Plezy+ die Titelmelodie leise ab (Plex: `theme` bzw. die der Serie; Emby/Jellyfin: `/Items/<id>/ThemeSongs`). Sie blendet aus, sobald die Seite verlassen oder verdeckt wird (z. B. beim Start der Wiedergabe); von der Serie zur Staffel läuft sie weiter.
 - Nicht während Musikwiedergabe und nicht offline. Einstellung: Wiedergabe → Verhalten → „Titelmelodie in den Details“, Lautstärke in Prozent (Standard 30, 0 = aus).

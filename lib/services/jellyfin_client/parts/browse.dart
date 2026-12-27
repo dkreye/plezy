@@ -670,12 +670,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
           defaultDirection: 'desc',
         ),
       if (dialect == MediaBrowserDialect.jellyfin)
-        MediaSort(
-          key: 'nfoRating',
-          descKey: 'nfoRating:desc',
-          title: _nfoRatingTitle,
-          defaultDirection: 'desc',
-        ),
+        MediaSort(key: 'nfoRating', descKey: 'nfoRating:desc', title: _nfoRatingTitle, defaultDirection: 'desc'),
       MediaSort(
         key: 'addedAt',
         descKey: 'addedAt:desc',
@@ -2159,7 +2154,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     // Issued in parallel so the recommended tab loads in one round-trip.
     // When the caller knows the library kind, skip NextUp for movie libraries;
     // Jellyfin can otherwise spend time scanning TV state only to return [].
-    return _playbackHubSet(
+    final hubs = _playbackHubSet(
       library: (id: libraryId, name: libraryName),
       idPrefix: 'library.$libraryId',
       limit: limit,
@@ -2171,7 +2166,158 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
       recentTitle: t.discover.recentlyAddedIn(library: libraryName),
       diagnostics: diagnostics,
     );
+    // Plezy+: home, which asks without the playback rows, does without what
+    // was seen.
+    final (standard, extra) = await (
+      hubs,
+      _plezyLibraryHubs(
+        libraryId,
+        libraryName: libraryName,
+        limit: limit,
+        libraryKind: libraryKind,
+        includeSeen: includePlaybackHubs,
+      ),
+    ).wait;
+    return [...standard, ...extra];
   }
+
+  /// Plezy+: per library the unseen items picked for the row since the app
+  /// was started.
+  final Map<String, List<String>> _unseenPicks = {};
+
+  /// Plezy+: "recently released", "unseen" and "recently seen" for a Jellyfin
+  /// library. Optional: a row that fails is left out.
+  Future<List<MediaHub>> _plezyLibraryHubs(
+    String libraryId, {
+    required String libraryName,
+    required int limit,
+    required bool includeSeen,
+    MediaKind? libraryKind,
+  }) async {
+    if (dialect != MediaBrowserDialect.jellyfin) return const [];
+    final isShow = libraryKind == MediaKind.show;
+    final de = LocaleSettings.currentLocale == AppLocale.de;
+    // Without a count asked for, a series still says how much of it was seen.
+    bool started(Map<String, dynamic> row) {
+      final userData = row['UserData'];
+      final percentage = userData is Map ? userData['PlayedPercentage'] : null;
+      return percentage is num && percentage > 0;
+    }
+
+    Future<List<Map<String, dynamic>>> rows(String row, {int? size, List<String>? ids}) => _safeFetchItemsArray(
+      '/Items',
+      _plezyRowQuery(row, libraryId: libraryId, isShow: isShow, limit: size ?? limit, ids: ids),
+      retry: _libraryHubRetry,
+    );
+
+    Future<List<Map<String, dynamic>>> released() async {
+      if (!isShow) return rows('released');
+      // One season can fill the whole row: only the newest episode of a series.
+      final seriesIds = <Object?>{};
+      return [
+        for (final episode in await rows('episodes', size: limit * 5))
+          if (seriesIds.add(episode['SeriesId'])) episode,
+      ].take(limit).toList();
+    }
+
+    // The random pick stays until the app is started again, or the row would
+    // change with every refresh. Only what was seen meanwhile drops out.
+    Future<List<Map<String, dynamic>>> unseen() async {
+      List<Map<String, dynamic>> untouched(List<Map<String, dynamic>> items) =>
+          isShow ? items.where((item) => !started(item)).toList() : items;
+
+      final pick = _unseenPicks[libraryId];
+      if (pick != null) {
+        final byId = {for (final item in untouched(await rows('unseen', ids: pick))) item['Id']: item};
+        return [for (final id in pick) ?byId[id]];
+      }
+      final fresh = untouched(await rows('random', size: isShow ? limit * 2 : limit)).take(limit).toList();
+      if (fresh.isNotEmpty) {
+        _unseenPicks[libraryId] = [for (final item in fresh) item['Id'] as String];
+      }
+      return fresh;
+    }
+
+    Future<List<Map<String, dynamic>>> seen() async {
+      if (!includeSeen) return const [];
+      final items = await rows(isShow ? 'seenshows' : 'seen');
+      return isShow ? items.where(started).toList() : items;
+    }
+
+    final results = await Future.wait([released(), unseen(), seen()]);
+    final mapItem = _libraryRowMapper(libraryId, libraryName);
+    MediaHub hub(String suffix, String title, List<Map<String, dynamic>> items, {bool canExpand = true}) =>
+        JellyfinMappers.syntheticHub(
+          mapItem: mapItem,
+          identifier: 'library.$libraryId.$suffix',
+          title: title,
+          type: 'mixed',
+          items: items,
+          previewLimit: canExpand ? limit : null,
+          serverId: serverId,
+          serverName: serverName,
+        );
+    return [
+      hub(
+        isShow ? 'episodes' : 'released',
+        de ? 'Zuletzt veröffentlicht in $libraryName' : 'Recently Released in $libraryName',
+        results[0],
+      ),
+      hub(
+        'unseen',
+        de ? 'Ungesehen in $libraryName' : 'Unwatched in $libraryName',
+        results[1],
+        // The server cannot tell series seen in part from untouched ones.
+        canExpand: !isShow,
+      ),
+      hub(
+        isShow ? 'seenshows' : 'seen',
+        de ? 'Zuletzt gesehen in $libraryName' : 'Recently Watched in $libraryName',
+        results[2],
+        // Behind the series seen last the server lists those never seen.
+        canExpand: !isShow,
+      ),
+    ].where((hub) => hub.items.isNotEmpty).toList();
+  }
+
+  /// `/Items` query of a row of [_plezyLibraryHubs], named by the last part of
+  /// its id, and of its see-all page ([start] set).
+  Map<String, String> _plezyRowQuery(
+    String row, {
+    required String? libraryId,
+    required int limit,
+    bool? isShow,
+    int? start,
+    List<String>? ids,
+  }) => {
+    'userId': connection.userId,
+    'ParentId': ?libraryId,
+    'Recursive': 'true',
+    'IncludeItemTypes': switch (row) {
+      'episodes' => 'Episode',
+      'seenshows' => 'Series',
+      _ => switch (isShow) {
+        true => 'Series',
+        false => 'Movie,Video,MusicVideo',
+        null => 'Movie,Series,Video,MusicVideo',
+      },
+    },
+    'Ids': ?ids?.join(','),
+    'StartIndex': ?start?.toString(),
+    'Limit': limit.toString(),
+    'EnableTotalRecordCount': start == null ? 'false' : 'true',
+    'CollapseBoxSetItems': 'false',
+    ...switch (row) {
+      'random' => const {'Filters': 'IsUnplayed', 'SortBy': 'Random'},
+      'unseen' => const {'Filters': 'IsUnplayed', 'SortBy': 'SortName'},
+      'seen' => const {'Filters': 'IsPlayed', 'SortBy': 'DatePlayed', 'SortOrder': 'Descending'},
+      'seenshows' => const {'SortBy': 'SeriesDatePlayed', 'SortOrder': 'Descending'},
+      _ => const {'SortBy': 'PremiereDate,SortName', 'SortOrder': 'Descending,Ascending'},
+    },
+    'Fields': _hubRowFields,
+    ..._excludeVirtualItemsQuery,
+    ...jellyfinImageQueryParameters,
+  };
 
   /// Latest + Continue Watching + Next Up row set shared by the home and
   /// per-library surfaces. Both scopes issue the same three requests in the
@@ -2407,6 +2553,14 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
             ..._excludeVirtualItemsQuery,
             ...jellyfinImageQueryParameters,
           },
+          offset: offset,
+          requestedSize: pageSize,
+          abort: abort,
+        );
+      case 'released' || 'episodes' || 'unseen' || 'seen':
+        return _safeFetchMediaPage(
+          '/Items',
+          _plezyRowQuery(tail, libraryId: parentId, limit: pageSize, start: offset),
           offset: offset,
           requestedSize: pageSize,
           abort: abort,
