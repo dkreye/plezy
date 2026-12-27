@@ -3,12 +3,14 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../../media/media_kind.dart';
 import '../../../models/trakt/trakt_cast_entry.dart';
 import '../../../models/trakt/trakt_catalog_entry.dart';
 import '../../../models/trakt/trakt_catalog_media.dart';
 import '../../../models/trakt/trakt_scrobble_request.dart';
 import '../../../models/trakt/trakt_user.dart';
 import '../../../utils/app_logger.dart';
+import '../../../utils/external_ids.dart';
 import '../../../utils/json_utils.dart';
 import '../future_coalescer.dart';
 import '../tracker.dart';
@@ -18,6 +20,16 @@ import '../tracker_http_client.dart';
 import '../tracker_session.dart';
 import 'trakt_constants.dart';
 import '../tracker_page.dart';
+
+/// Plezy+: a movie of the watched history and when it was last watched.
+typedef TraktWatchedMovie = ({ExternalIds ids, DateTime? watchedAt});
+
+/// Plezy+: a show of the watched history with its watched episodes.
+typedef TraktWatchedShow = ({ExternalIds ids, Map<({int season, int episode}), DateTime?> episodes});
+
+/// Plezy+: a rating of the user. A season or an episode is named by the [ids]
+/// of its show and its numbers.
+typedef TraktUserRating = ({ExternalIds ids, int? season, int? episode, int rating});
 
 /// HTTP wrapper for the Trakt REST API.
 ///
@@ -78,6 +90,114 @@ class TraktClient implements DisposableTrackerClient {
   Future<List<dynamic>> getRatings(String type) async {
     final res = await _request('GET', '/sync/ratings/$type');
     return res is List ? res : const [];
+  }
+
+  /// Plezy+: every movie the user has watched (`GET /sync/watched/movies`),
+  /// with the time of the last watch.
+  Future<List<TraktWatchedMovie>> getWatchedMovies() async {
+    final movies = <TraktWatchedMovie>[];
+    for (final entry in await _getAllPages('/sync/watched/movies')) {
+      final ids = _externalIdsOf(entry['movie']);
+      if (ids == null) continue;
+      movies.add((ids: ids, watchedAt: _lastWatchedAt(entry)));
+    }
+    return movies;
+  }
+
+  /// Plezy+: every show the user has watched something of (`GET
+  /// /sync/watched/shows`), with the watched episodes.
+  Future<List<TraktWatchedShow>> getWatchedShows() async {
+    const path = '/sync/watched/shows';
+    // Trakt leaves the episodes out unless asked, and then caps a page at 100.
+    final entries = await _getAllPages(path, extended: 'progress', limit: 100);
+    if (entries.isNotEmpty && entries.every((entry) => entry['seasons'] is! List)) {
+      throw const FormatException('Trakt: $path came without episodes');
+    }
+    final shows = <TraktWatchedShow>[];
+    for (final entry in entries) {
+      final ids = _externalIdsOf(entry['show']);
+      final seasons = entry['seasons'];
+      if (ids == null || seasons is! List) continue;
+      final episodes = <({int season, int episode}), DateTime?>{};
+      for (final season in seasons.whereType<Map<String, dynamic>>()) {
+        final seasonNumber = flexibleInt(season['number']);
+        final seasonEpisodes = season['episodes'];
+        if (seasonNumber == null || seasonEpisodes is! List) continue;
+        for (final episode in seasonEpisodes.whereType<Map<String, dynamic>>()) {
+          final number = flexibleInt(episode['number']);
+          if (number == null || flexibleInt(episode['plays']) == 0) continue;
+          episodes[(season: seasonNumber, episode: number)] = _lastWatchedAt(episode);
+        }
+      }
+      if (episodes.isNotEmpty) shows.add((ids: ids, episodes: episodes));
+    }
+    return shows;
+  }
+
+  static DateTime? _lastWatchedAt(Map<String, dynamic> entry) {
+    final value = entry['last_watched_at'];
+    return value is String ? DateTime.tryParse(value) : null;
+  }
+
+  /// Plezy+: every rating the user gave to items of [kind] (`GET
+  /// /sync/ratings/{type}`). Seasons and episodes come with the ids of their
+  /// show and their numbers.
+  Future<List<TraktUserRating>> getUserRatings(MediaKind kind) async {
+    final (type, key) = switch (kind) {
+      MediaKind.movie => ('movies', 'movie'),
+      MediaKind.show => ('shows', 'show'),
+      MediaKind.season => ('seasons', 'season'),
+      MediaKind.episode => ('episodes', 'episode'),
+      _ => throw ArgumentError.value(kind, 'kind'),
+    };
+    final ratings = <TraktUserRating>[];
+    for (final entry in await _getAllPages('/sync/ratings/$type')) {
+      final media = entry[key];
+      final rating = flexibleInt(entry['rating']);
+      final ids = _externalIdsOf(kind == MediaKind.movie ? media : entry['show']);
+      if (media is! Map || ids == null || rating == null || rating < 1) continue;
+      final number = flexibleInt(media['number']);
+      ratings.add((
+        ids: ids,
+        season: kind == MediaKind.episode ? flexibleInt(media['season']) : number,
+        episode: kind == MediaKind.episode ? number : null,
+        rating: rating,
+      ));
+    }
+    return ratings;
+  }
+
+  /// Plezy+: [addRatings] that says how many of the items Trakt does not know.
+  Future<int> addRatingsCountingUnknown(Map<String, dynamic> body) => _addCountingUnknown('/sync/ratings', body);
+
+  /// Plezy+: [addToHistory] that says how many of the items Trakt does not know.
+  Future<int> addToHistoryCountingUnknown(Map<String, dynamic> body) => _addCountingUnknown('/sync/history', body);
+
+  Future<int> _addCountingUnknown(String path, Map<String, dynamic> body) async {
+    final res = await _request('POST', path, body: body, allowStatuses: const {200, 201});
+    final notFound = res is Map ? res['not_found'] : null;
+    if (notFound is! Map) return 0;
+    return notFound.values.whereType<List>().fold<int>(0, (sum, items) => sum + items.length);
+  }
+
+  /// Every entry of a list that Trakt answers in pages of at most [limit].
+  Future<List<Map<String, dynamic>>> _getAllPages(String path, {String? extended, int limit = 250}) async {
+    final query = extended == null ? '' : 'extended=$extended&';
+    final entries = <Map<String, dynamic>>[];
+    for (var page = 1; ; page++) {
+      final res = await _requestResponse('GET', '$path?${query}page=$page&limit=$limit');
+      final decoded = TrackerHttpClient.decodeJson(res.body);
+      // Without this an unreadable answer would pass for an empty list.
+      if (decoded is! List) throw FormatException('Trakt: unexpected answer of $path');
+      entries.addAll(decoded.whereType<Map<String, dynamic>>());
+      if (decoded.isEmpty || !TrackerPage.fromResponse(res, decoded).hasMore) return entries;
+    }
+  }
+
+  static ExternalIds? _externalIdsOf(Object? media) {
+    final ids = media is Map ? media['ids'] : null;
+    if (ids is! Map) return null;
+    return ExternalIds(imdb: ids['imdb'] as String?, tmdb: flexibleInt(ids['tmdb']), tvdb: flexibleInt(ids['tvdb']));
   }
 
   // --- Catalog endpoints (Explore tab) ---

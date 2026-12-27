@@ -71,6 +71,12 @@ Der Branch besteht aus drei Commits auf der Basis:
 - „Zuletzt gesehen“: vollständig gesehene Filme; bei Serien die, von denen zuletzt eine Folge gesehen wurde.
 - „Alle anzeigen“ gibt es bei Filmen für alle drei, bei Serien nur für „Zuletzt veröffentlicht“.
 
+### Trakt: Abgleich
+- In den Trakt-Einstellungen gibt es zwei einmalige Aktionen. Beide zählen zuerst und ändern erst nach Bestätigung etwas. Zugeordnet wird nur über IMDb-, TMDB- und TVDB-IDs, nie über den Titel. Alle Editionen und Kopien eines Titels zählen mit. Der Bibliotheksfilter der Trakt-Einstellungen gilt auch hier.
+- „Gesehen-Status mit Trakt abgleichen“: Filme und Folgen, die auf Trakt oder auf einem der verbundenen Server (Plex, Jellyfin, Emby) gesehen sind, werden überall als gesehen markiert, nie als ungesehen. Jellyfin, Emby und Trakt bekommen den Zeitpunkt der anderen Seite (Trakt ohne bekannten Zeitpunkt: „unknown“), Plex kann nur den aktuellen speichern. Staffeln und Serien ergeben sich aus ihren Folgen; als Ganzes werden sie nie markiert, weil sonst auch ungesehene Folgen dabei wären. Specials gehen nur an Trakt, wenn dessen Antwort welche enthält: Trakt hat sie zeitweise weggelassen, und jeder Abgleich würde sie sonst doppelt eintragen.
+- „Bewertungen mit Trakt abgleichen“ ergänzt eigene Bewertungen, die nur auf einer Seite stehen, auf der anderen: Filme, Serien, Staffeln und Folgen. Weichen beide Seiten voneinander ab, bleibt alles, wie es ist. Emby fehlt, weil es keine Zahlenbewertung kennt.
+- Schalter „Bewertungen synchronisieren“ (Standard: aus): Eine Bewertung des Server-Eintrags in Plezy+ geht auch an Trakt, ebenso das Entfernen.
+
 ### Titelmelodie
 - Android (TV, Handy, Tablet): Auf der Detailseite eines Films, einer Serie oder Staffel spielt Plezy+ die Titelmelodie leise ab (Plex: `theme` bzw. die der Serie; Emby/Jellyfin: `/Items/<id>/ThemeSongs`). Sie blendet aus, sobald die Seite verlassen oder verdeckt wird (z. B. beim Start der Wiedergabe); von der Serie zur Staffel läuft sie weiter.
 - Nicht während Musikwiedergabe und nicht offline. Einstellung: Wiedergabe → Verhalten → „Titelmelodie in den Details“, Lautstärke in Prozent (Standard 30, 0 = aus).

@@ -1,7 +1,10 @@
 /// Plezy+ extensions shared by the server backends.
 library;
 
+import '../utils/external_ids.dart';
+import 'library_query.dart';
 import 'media_hub.dart';
+import 'media_item.dart';
 
 /// [MediaItem.raw] key of the crew (director, writer, producer): a list of
 /// maps with `id`, `tag` (name), `thumb` (photo) and `job` (`director`,
@@ -44,6 +47,21 @@ abstract interface class RelatedHubsUpdatesClient {
   /// while at the latest, even without rows; the stream ends once there is
   /// nothing more to expect. Cancelling stops the requests.
   Stream<List<MediaHub>> watchRelatedHubs(String id, {int count = 10});
+}
+
+/// An item with the ids other services know it by.
+typedef ItemWithIds = ({MediaItem item, ExternalIds ids});
+
+/// A client whose library can be compared with another service.
+abstract interface class LibrarySyncClient {
+  /// One page of [query] with the external ids of the items, each one singly
+  /// (never grouped into collections). Its sort is up to the server.
+  Future<LibraryPage<ItemWithIds>> fetchItemsWithIds(String libraryId, LibraryQuery query);
+
+  /// Marks [item] as watched at [watchedAt], where the server can store that
+  /// time (Plex cannot), else now. Transport only, like
+  /// [MediaServerClient.markWatched].
+  Future<void> markWatchedAt(MediaItem item, DateTime? watchedAt);
 }
 
 /// A client whose person filmography ([MediaServerClient.fetchPersonMediaPage])

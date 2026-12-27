@@ -16,8 +16,21 @@ mixin _JellyfinWatchStateMethods on _JellyfinClientInternals {
   /// Folders (series/season) report their own position as 0 while the server
   /// resets their children recursively, so nothing extra is owed here.
   @override
-  Future<void> markWatched(MediaItem item) async {
-    final response = await _http.post(paths.playedItem(item.id), queryParameters: {'userId': connection.userId});
+  Future<void> markWatched(MediaItem item) => markWatchedAt(item, null);
+
+  /// Plezy+: see [LibrarySyncClient].
+  Future<void> markWatchedAt(MediaItem item, DateTime? watchedAt) async {
+    final utc = watchedAt?.toUtc().toIso8601String();
+    final response = await _http.post(
+      paths.playedItem(item.id),
+      queryParameters: {
+        'userId': connection.userId,
+        // Emby only knows the compact form without separators and fractions.
+        'datePlayed': ?(dialect == MediaBrowserDialect.jellyfin
+            ? utc
+            : utc?.split('.').first.replaceAll(RegExp('[^0-9]'), '')),
+      },
+    );
     throwIfHttpError(response);
 
     final data = response.data;
@@ -26,6 +39,44 @@ mixin _JellyfinWatchStateMethods on _JellyfinClientInternals {
 
     appLogger.d('JellyfinClient: ${item.id} stayed resumable after mark-played; clearing its resume position');
     await _clearResumePosition(item.id);
+  }
+
+  /// Plezy+: see [LibrarySyncClient].
+  Future<LibraryPage<ItemWithIds>> fetchItemsWithIds(String libraryId, LibraryQuery query) async {
+    final response = await _http.get(
+      '/Items',
+      queryParameters: {
+        ...JellyfinLibraryQueryTranslator(
+          userId: connection.userId,
+          parentId: libraryId,
+          fields: 'ProviderIds',
+        ).toQueryParameters(query),
+        'SortBy': 'SortName',
+        'CollapseBoxSetItems': 'false',
+        ..._excludeVirtualItemsQuery,
+      },
+    );
+    throwIfHttpError(response);
+    final data = response.data;
+    final rows = _itemsArray(data);
+    final total = data is Map<String, dynamic> ? data['TotalRecordCount'] : null;
+    return LibraryPage(
+      items: [
+        for (final row in rows)
+          if (_mapItem(row) case final item?)
+            (
+              item: item,
+              ids: switch (row['ProviderIds']) {
+                final Map<String, dynamic> ids => ExternalIds.fromJellyfinProviderIds(ids),
+                _ => const ExternalIds(),
+              },
+            ),
+      ],
+      totalCount: total is int
+          ? total
+          : fallbackPageTotal(offset: query.offset, itemCount: rows.length, requestedSize: query.limit),
+      offset: query.offset,
+    );
   }
 
   /// Drop [itemId]'s resume bookmark without touching its played flag.

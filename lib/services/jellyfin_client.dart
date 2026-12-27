@@ -291,6 +291,7 @@ class JellyfinClient
         PersonRoleSplitClient,
         ShowCrewClient,
         RelatedHubsUpdatesClient,
+        LibrarySyncClient,
         ItemMetadataRefreshClient,
         ThemeMusicClient {
   JellyfinClient._({required this._connection, required this._http, FavoriteChannelsRepository? favoritesRepository})
