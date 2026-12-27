@@ -50,6 +50,7 @@ import 'package:plezy/utils/deletion_notifier.dart';
 import 'package:plezy/utils/library_content_notifier.dart';
 import 'package:plezy/utils/video_player_navigation.dart';
 import 'package:plezy/widgets/collapsible_text.dart';
+import 'package:plezy/widgets/cover_rating_badge.dart';
 import 'package:plezy/widgets/cycling_media_backdrop.dart';
 import 'package:plezy/widgets/episode_card.dart';
 import 'package:plezy/widgets/fitted_metadata_line.dart';
@@ -841,7 +842,10 @@ void main() {
     final client = _FakeMediaServerClient(
       show: show,
       childrenByParent: {
-        show.id: [season1, season2],
+        show.id: [
+          season1.copyWith(userRating: 8),
+          season2.copyWith(ratings: const [MediaRatingSource(source: nfoRatingSource, value: 9)]),
+        ],
         season1.id: [episode1],
         season2.id: [episode2],
       },
@@ -872,6 +876,9 @@ void main() {
     // page; it still does not walk the whole show or load page 2+.
     expect(find.text('Season 1'), findsOneWidget);
     expect(find.text('Season 2'), findsOneWidget);
+    // Plezy+: each with its rating.
+    expect(find.descendant(of: find.byType(InlineItemRating), matching: find.text('8')), findsOneWidget);
+    expect(find.descendant(of: find.byType(InlineItemRating), matching: find.text('9')), findsOneWidget);
     expect(client.childrenPageCalls.map((call) => call.parentId), containsAll([season1.id, season2.id]));
     expect(client.childrenPageCalls.every((call) => call.start == 0 && call.size == 200), isTrue);
   });
@@ -2529,6 +2536,41 @@ void main() {
       await tester.pump();
       expect(find.byType(HubSection), findsNWidgets(2));
       expect(tester.stateList(find.byType(HubSection)), contains(state));
+    });
+
+    testWidgets('season tabs show the rating of the season', (tester) async {
+      final show = buildShow();
+      final seasons = [
+        buildSeason(show, 1).copyWith(userRating: 8),
+        buildSeason(show, 2).copyWith(ratings: const [MediaRatingSource(source: nfoRatingSource, value: 9)]),
+        buildSeason(show, 3),
+      ];
+      final client = _FakeMediaServerClient(
+        show: show,
+        childrenByParent: {
+          show.id: seasons,
+          for (final season in seasons) season.id: [buildEpisode(show, season, 1)],
+        },
+      );
+      await pumpPhoneDetail(tester, client, show);
+
+      List<String?> textsOf(String title) => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.ancestor(of: find.text(title), matching: find.byType(FocusableTabChip)),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((text) => text.data)
+          .toList();
+      expect(textsOf('Season 1'), ['Season 1', '8']);
+      expect(textsOf('Season 2'), ['Season 2', '9']);
+      expect(textsOf('Season 3'), ['Season 3']);
+
+      RecentUserRatings.instance.record(seasons[2], previous: 0, rating: 10);
+      addTearDown(RecentUserRatings.instance.clear);
+      await tester.pump();
+      expect(textsOf('Season 3'), ['Season 3', '10']);
     });
 
     testWidgets('a home video shows its extras', (tester) async {

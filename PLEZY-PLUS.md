@@ -89,7 +89,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Eigener Android-MediaPlayer (`ThemeMusicPlugin`), unabhängig von den mpv-Playern.
 
 ### Metadaten aktualisieren
-- Das Kontextmenü von Filmen, Serien, Staffeln und Folgen bietet „Metadaten aktualisieren“ (Plex, Emby, Jellyfin), wie bisher nur die Bibliothek als Ganzes. Sichtbar nur für Benutzer mit Verwaltungsrechten auf dem Server, also nicht für verwaltete Plex-Benutzer.
+- Das Kontextmenü von Filmen, Serien, Staffeln, Folgen und Heimvideos bietet „Metadaten aktualisieren“ (Plex, Emby, Jellyfin), wie bisher nur die Bibliothek als Ganzes. Sichtbar nur für Benutzer mit Verwaltungsrechten auf dem Server, also nicht für verwaltete Plex-Benutzer.
 - Plex: `PUT /library/metadata/<id>/refresh?force=1` wie Plex Web. Emby/Jellyfin: `/Items/<id>/Refresh` im Modus „Fehlende Metadaten suchen“ (Metadaten und Bilder vom Anbieter, eigene Änderungen bleiben), samt Staffeln und Folgen.
 - Der Server arbeitet im Hintergrund; die neuen Daten erscheinen beim nächsten Laden des Eintrags.
 
@@ -121,7 +121,8 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Auch sonst steht die eigene Bewertung überall auf der Zehner-Skala mit gelbem Stern (Bewertungs-Schaltfläche, Episodenkarten). Startseiten-Karussell, Kartenliste und Ordneransicht zeigen statt der namenlosen Listen-Bewertung die eigene; Katalogeinträge (Trakt usw.) behalten die ihrer Quelle.
 
 - Jellyfin: Die eigene Bewertung ist wie bei Plex eine Sterne-Bewertung von 0 bis 10 und ersetzt das Herz (Favorit) in den Details. Emby behält das Herz.
-- Mit Jellyfin+ (`dkreye/jellyfin`) zusätzlich alle Bewertungen, die der Server liefert (`Ratings`: IMDb, Rotten Tomatoes Kritiker/Publikum, TMDB, Metacritic, Letterboxd, Trakt). `<userrating>` aus der .nfo-Datei steht als weißer Stern (Textfarbe) an erster Stelle, für alle Benutzer gleich; der gelbe Stern bleibt die Bewertung des Benutzers. Bibliotheken lassen sich nach der eigenen Bewertung und getrennt davon nach der NFO-Bewertung sortieren und filtern.
+- Mit Jellyfin+ (`dkreye/jellyfin`) zusätzlich alle Bewertungen, die der Server liefert (`Ratings`: IMDb, Rotten Tomatoes Kritiker/Publikum, TMDB, Metacritic, Letterboxd, Trakt). `<userrating>` aus der .nfo-Datei steht als weißer Stern (Textfarbe) an erster Stelle, für alle Benutzer gleich. Der gelbe Stern ist die Bewertung des Benutzers; ist sie gesetzt, entfällt der weiße. Bibliotheken lassen sich nach der eigenen Bewertung und getrennt davon nach der NFO-Bewertung sortieren und filtern.
+- Auf den Covern (Reihen und Raster, nicht in Listen) steht unten links die eigene Bewertung mit gelbem Stern, ohne eigene die der .nfo-Datei mit weißem. Auf dem TV ist sie um ein Drittel kleiner. Auf der Serienseite steht dieselbe Bewertung hinter dem Namen jeder Staffel (Handy: Staffel-Reiter, TV: Titel der Folgenreihe). Abschaltbar unter Darstellung → „Bewertungen auf Covern“. Eine in Plezy+ vergebene Bewertung erscheint sofort, auch in schon geladenen Reihen.
 
 ### Sammlungen
 - Jellyfin: Eine Sammlung, die aus einer Bibliothek heraus geöffnet wird („Sammlungen“ oder „Durchsuchen“), zeigt nur die Einträge dieser Bibliothek; Abspielen, Zufall und Download ebenso. Von anderswo (Suche, Startseite) geöffnet zeigt sie alle.

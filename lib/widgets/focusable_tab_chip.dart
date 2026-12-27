@@ -65,6 +65,9 @@ class FocusableTabChip extends StatefulWidget {
   /// When provided, the chip lays out vertically with image on top, label below.
   final Widget? topImage;
 
+  /// Plezy+: shown behind the label, in the color of the label.
+  final Widget Function(Color foreground, double fontSize)? trailingBuilder;
+
   const FocusableTabChip({
     super.key,
     required this.label,
@@ -78,6 +81,7 @@ class FocusableTabChip extends StatefulWidget {
     this.onBack,
     this.onLongPress,
     this.topImage,
+    this.trailingBuilder,
   });
 
   @override
@@ -142,13 +146,19 @@ class _FocusableTabChipState extends State<FocusableTabChip> with FocusableChipS
 
     final isHighlighted = showFocus || widget.isSelected;
 
-    final label = Text(
+    final labelStyle = Theme.of(context).textTheme.labelLarge;
+    final text = Text(
       widget.label,
-      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+      style: labelStyle?.copyWith(
         color: foregroundColor,
         fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.normal,
       ),
     );
+
+    final trailing = widget.trailingBuilder;
+    final label = trailing == null
+        ? text
+        : Row(mainAxisSize: .min, children: [text, trailing(foregroundColor, labelStyle?.fontSize ?? 14)]);
 
     final hasImage = widget.topImage != null;
     return FocusBuilders.buildFocusableChip(

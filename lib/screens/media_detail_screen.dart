@@ -108,6 +108,7 @@ import '../widgets/tv_spotlight_background.dart';
 import '../providers/account_preferences_controller.dart';
 import '../services/playback_track_preview.dart';
 import '../utils/error_message_utils.dart';
+import '../widgets/cover_rating_badge.dart';
 
 part 'media_detail/action_buttons.dart';
 part 'media_detail/playback_tracks_status.dart';
@@ -2853,6 +2854,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                     label: season.title!,
                     isSelected: index == _selectedSeasonIndex,
                     topImage: topImage,
+                    trailingBuilder: (color, fontSize) =>
+                        InlineItemRating(item: season, color: color, fontSize: fontSize),
                     focusNode: _seasonTabFocusNodes.length > index ? _seasonTabFocusNodes[index] : null,
                     onSelect: () {
                       if (index == _selectedSeasonIndex) return;
@@ -4044,6 +4047,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
               hubs: detailHubs,
               focusMemory: _hubFocusMemory,
               iconForHub: _getTvDetailHubIcon,
+              ratedItemForHub: _tvDetailLeadingItemForHub,
               onFocusedHubItemChanged: _handleTvDetailFocusedRailItemChanged,
               onRefresh: (source) => unawaited(_refreshItemInPlace(source)),
               onActiveHubChanged: _handleTvDetailHubChanged,
@@ -4353,7 +4357,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       );
     }
     // An episode without scores of its own shows the title's.
-    final ratings = episodeRatings.isNotEmpty ? episodeRatings : _titleRatings(metadata);
+    var ratings = episodeRatings.isNotEmpty ? episodeRatings : _titleRatings(metadata);
+    if (userRating != null && userRating > 0) ratings = withoutNfoRating(ratings);
     if (ratings.isNotEmpty) parts.add(MetadataLineRatings(ratings, dropPriority: 4));
     // The edition closes the line, after the scores.
     if (!lineMetadata.isEpisode && lineMetadata.editionTitle != null) {
