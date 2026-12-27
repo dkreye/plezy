@@ -23,11 +23,16 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Auch für Jellyfin, wenn der Server Jellyfin+ ist (`dkreye/jellyfin`, Branch `jellyfin-plus`): Er liefert das Feld `Edition` und die Editionen über `/Movies/<id>/Editions`, für Filme und Serien. Bei Plex gibt es Editionen nur für Filme. Ohne diese Abfrage (normales Jellyfin, Emby) entfällt die Reihe.
 
 ### Detailseite: eine Reihe je Sammlung
+- Gilt für Plex und Jellyfin (nur mit Jellyfin+ als Server, der alles in einer Abfrage liefert). Jellyfin-Sammlungen reichen über alle Bibliotheken, deshalb wird jede je Bibliothek in eine eigene Reihe aufgeteilt. Bibliotheken mit gemeinsamen Ordnern zeigen dieselben Einträge nicht doppelt.
 - Jede manuelle Sammlung des Eintrags bekommt eine eigene Reihe, dazu die gleichnamigen Sammlungen aus anderen Bibliotheken.
 - Reihenfolge: die Sammlungen der eigenen Bibliothek, die kleinste zuerst (nach geladener Größe); bei gleicher Größe die mit den kleineren gleichnamigen Sammlungen in den anderen Bibliotheken (zusammengezählt), dann der längere Name, dann alphabetisch. Hinter jeder folgen ihre gleichnamigen Sammlungen aus den anderen Bibliotheken, alphabetisch nach Bibliotheksname.
 - Überschrift immer `Titel <Bibliothek>`, auch für die Sammlung aus der eigenen Bibliothek.
 - Ausgeblendet wird eine Sammlung, die nur den Eintrag selbst oder genau die Editionen des Films enthält.
 - Die Sammlungsreihen, die der Plex-Server selbst liefert, entfallen, sie wären doppelt.
+
+### Detailseite: langsame Verbindung (Jellyfin)
+- Editionen, Sammlungen und „Ähnlich“ laden unabhängig voneinander. Nach spätestens zwei Sekunden erscheint, was da ist; der Rest kommt auf der offenen Seite nach.
+- Scheitert eine dieser Abfragen an der Verbindung oder einer Zeitüberschreitung, wird sie bis zu fünfmal wiederholt, solange die Seite offen ist.
 
 ### Detailseite: Crew
 - Nach der Besetzung eine Reihe „Crew“ (TV, Handy, Desktop) mit Regie, Drehbuch und Produktion: Foto, Name und Aufgabe, je Person einmal mit allen Aufgaben („Regie, Drehbuch“). Auswählen öffnet die Filmografie. Gilt für Plex und Emby/Jellyfin.

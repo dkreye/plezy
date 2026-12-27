@@ -1,6 +1,8 @@
 /// Plezy+ extensions shared by the server backends.
 library;
 
+import 'media_hub.dart';
+
 /// [MediaItem.raw] key of the crew (director, writer, producer): a list of
 /// maps with `id`, `tag` (name), `thumb` (photo) and `job` (`director`,
 /// `writer`, `producer`). Filled by the Plex and Jellyfin/Emby mappers.
@@ -32,6 +34,16 @@ abstract interface class ShowCrewClient {
   /// none): the [mediaCrewRawKey] list format, most frequent people first,
   /// at most [limit] people.
   Future<List<Map<String, Object?>>> fetchShowCrew(String showId, {int limit = 20});
+}
+
+/// A client that delivers the related rows of an item (editions, collections,
+/// similar) as they arrive, so that a slow one neither holds up the others nor
+/// is lost.
+abstract interface class RelatedHubsUpdatesClient {
+  /// Each event holds all rows known so far. The first one comes after a short
+  /// while at the latest, even without rows; the stream ends once there is
+  /// nothing more to expect. Cancelling stops the requests.
+  Stream<List<MediaHub>> watchRelatedHubs(String id, {int count = 10});
 }
 
 /// A client whose person filmography ([MediaServerClient.fetchPersonMediaPage])

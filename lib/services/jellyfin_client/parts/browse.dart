@@ -262,6 +262,18 @@ String _jellyfinFolderSortName(Map<String, dynamic> item) {
   return raw.toLowerCase();
 }
 
+/// Plezy+: how long the related rows of the details wait for each other.
+const _relatedRowsGrace = Duration(seconds: 2);
+
+/// Plezy+: the pauses before a related row that failed is requested again.
+const _relatedRowsRetryDelays = [
+  Duration(seconds: 2),
+  Duration(seconds: 5),
+  Duration(seconds: 15),
+  Duration(seconds: 30),
+  Duration(seconds: 30),
+];
+
 /// Plezy+: the `<userrating>` of the NFO, shown as the white star.
 String get _nfoRatingTitle => LocaleSettings.currentLocale == AppLocale.de ? 'NFO-Bewertung' : 'NFO rating';
 
@@ -2653,64 +2665,116 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
   }
 
   @override
-  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async {
-    final editions = _editionsHub(id);
-    final response = await _http.get(
-      '/Items/${_segment(id)}/Similar',
-      queryParameters: {
-        'userId': connection.userId,
+  Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) => watchRelatedHubs(id, count: count).last;
+
+  /// Plezy+: see [RelatedHubsUpdatesClient].
+  Stream<List<MediaHub>> watchRelatedHubs(String id, {int count = 10}) {
+    final abort = AbortController();
+    final updates = StreamController<List<MediaHub>>(onCancel: abort.abort);
+    unawaited(_loadRelatedHubs(id, count: count, updates: updates, abort: abort).whenComplete(() => updates.close()));
+    return updates.stream;
+  }
+
+  /// Loads the related rows independently of each other. Rows that all arrive
+  /// soon are shown at once, so the page does not jump; after
+  /// [_relatedRowsGrace] whatever is there is shown and the rest follows.
+  /// Requests that fail on the way to the server are repeated.
+  Future<void> _loadRelatedHubs(
+    String id, {
+    required int count,
+    required StreamController<List<MediaHub>> updates,
+    required AbortController abort,
+  }) async {
+    MediaHub? editions;
+    Object? collections;
+    var similar = const <Map<String, dynamic>>[];
+    var shown = false;
+
+    void show() {
+      shown = true;
+      if (abort.isAborted) return;
+      updates.add(
+        [
+          ?editions,
+          ..._collectionHubs(
+            id,
+            collections,
+            editionIds: {for (final edition in editions?.items ?? const <MediaItem>[]) edition.id},
+          ),
+          JellyfinMappers.syntheticHub(
+            mapItem: _mapItem,
+            identifier: 'item.$id.similar',
+            title: t.discover.moreLikeThis,
+            type: 'mixed',
+            items: similar,
+            serverId: serverId,
+            serverName: serverName,
+          ),
+        ].where((hub) => hub.items.isNotEmpty).toList(),
+      );
+    }
+
+    // [apply] gets the answer, null when the server does not know the route.
+    Future<void> load(String path, Map<String, String> query, void Function(Object? data) apply) async {
+      for (var attempt = 0; !abort.isAborted; attempt++) {
+        try {
+          // A slow row says nothing about the connection as a whole.
+          final response = await _http.get(
+            path,
+            queryParameters: {'userId': connection.userId, ...query, ...jellyfinImageQueryParameters},
+            abort: abort,
+            allowEndpointFailover: false,
+          );
+          if (response.statusCode != 200) return;
+          apply(response.data);
+          if (shown) show();
+          return;
+        } catch (e, st) {
+          if (abort.isAborted) return;
+          appLogger.w('JellyfinClient: $path failed', error: e, stackTrace: st);
+          final transient = e is MediaServerHttpException && e.isTransient;
+          if (!transient || attempt >= _relatedRowsRetryDelays.length) return;
+        }
+        await Future<void>.delayed(_relatedRowsRetryDelays[attempt]);
+      }
+    }
+
+    final item = _segment(id);
+    final grace = Timer(_relatedRowsGrace, show);
+    await Future.wait([
+      if (dialect == MediaBrowserDialect.jellyfin) ...[
+        load('/Movies/$item/Editions', {'Fields': _browseFields}, (data) => editions = _editionsHub(id, data)),
+        load('/Items/$item/Collections/Items', {'Fields': _hubRowFields}, (data) => collections = data),
+      ],
+      load('/Items/$item/Similar', {
         'Limit': count.toString(),
         'Fields': _browseFields,
-        ...jellyfinImageQueryParameters,
-      },
-    );
-    throwIfHttpError(response);
-    return [
-      ?await editions,
-      JellyfinMappers.syntheticHub(
-        mapItem: _mapItem,
-        identifier: 'item.$id.similar',
-        title: t.discover.moreLikeThis,
-        type: 'mixed',
-        items: _itemsArray(response.data),
-        serverId: serverId,
-        serverName: serverName,
-      ),
-    ].where((h) => h.items.isNotEmpty).toList();
+      }, (data) => similar = _itemsArray(data)),
+    ]);
+    grace.cancel();
+    if (!shown) show();
   }
 
   /// Plezy+: the editions row of a movie or series, as for movies on Plex, from
   /// the `Editions` route of a Jellyfin+ server, which serves both kinds
-  /// (standard edition first). Null when there is only one edition, for other
-  /// kinds, and on servers without that route.
-  Future<MediaHub?> _editionsHub(String id) async {
-    if (dialect != MediaBrowserDialect.jellyfin) return null;
-    try {
-      final response = await _http.get(
-        '/Movies/${_segment(id)}/Editions',
-        queryParameters: {'userId': connection.userId, 'Fields': _browseFields, ...jellyfinImageQueryParameters},
-      );
-      if (response.statusCode != 200) return null;
-      final editions = _mapItems(_itemsArray(response.data));
-      if (editions.length < 2) return null;
-      return MediaHub(
-        id: 'plezy.editions.$id',
-        identifier: editionsHubIdentifier,
-        title: LocaleSettings.currentLocale == AppLocale.de ? 'Editionen' : 'Editions',
-        type: editions.first.kind == MediaKind.show ? 'show' : 'movie',
-        items: [
-          // The card's title names the edition, so its info line must not.
-          for (final e in editions)
-            e.copyWith(title: e.editionTitle ?? '<Standard>', raw: {...?e.raw}..remove('Edition')),
-        ],
-        size: editions.length,
-        serverId: serverId,
-        serverName: serverName,
-      );
-    } catch (e, st) {
-      appLogger.w('Failed to load editions', error: e, stackTrace: st);
-      return null;
-    }
+  /// (standard edition first). Null when there is only one edition.
+  MediaHub? _editionsHub(String id, Object? data) {
+    final editions = _mapItems(_itemsArray(data));
+    if (editions.length < 2) return null;
+    return MediaHub(
+      id: 'plezy.editions.$id',
+      identifier: editionsHubIdentifier,
+      title: LocaleSettings.currentLocale == AppLocale.de ? 'Editionen' : 'Editions',
+      type: editions.first.kind == MediaKind.show ? 'show' : 'movie',
+      items: [
+        // The card's title names the edition, so its info line must not.
+        for (final e in editions)
+          e.copyWith(title: e.editionTitle ?? '<Standard>', raw: {...?e.raw}..remove('Edition')),
+      ],
+      size: editions.length,
+      serverId: serverId,
+      serverName: serverName,
+    );
   }
 
   /// Both dialects expose local trailers separately from special features.

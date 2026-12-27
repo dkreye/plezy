@@ -570,7 +570,7 @@ void main() {
       expect(state.loadedItems.containsKey(699), isFalse);
     });
 
-    testWidgets('clearPendingRanges allows another fetch attempt without dedupe', (tester) async {
+    testWidgets('ensureRangeLoaded waits for a prefetch in flight and retries when it fails', (tester) async {
       late _PaginatedProbeState state;
       final completers = <Completer<LibraryPage<MediaItem>>>[];
 
@@ -578,10 +578,7 @@ void main() {
         _PaginatedProbe(
           onState: (s) => state = s,
           fetcher: (start, size, abort) {
-            // First call (initial page) resolves immediately; later calls park.
-            if (start == 0 && completers.isEmpty) {
-              return Future.value(_result(start: 0, size: size, totalSize: 400));
-            }
+            if (start == 0) return Future.value(_result(start: 0, size: size, totalSize: 30));
             final c = Completer<LibraryPage<MediaItem>>();
             completers.add(c);
             return c.future;
@@ -592,30 +589,22 @@ void main() {
       await state.loadInitialPage(10);
       await tester.pump();
 
-      // Trigger an in-flight range fetch — its indices are now "loading".
-      state.ensureIndexLoaded(220, pageSize: 200);
+      // The prefetch covers everything the settled viewport needs.
+      state.prefetchAhead(0, 10, pageSize: 20);
       await tester.pump();
       expect(completers, hasLength(1));
-      final fetchesAfterFirst = state.fetchCalls;
-
-      // While the first fetch is still in-flight, a second ensureIndexLoaded
-      // for the same page is deduped (no new fetch).
-      state.ensureIndexLoaded(220, pageSize: 200);
+      await state.ensureRangeLoaded(5, 10, buffer: 10);
       await tester.pump();
-      expect(state.fetchCalls, fetchesAfterFirst);
+      expect(completers, hasLength(1));
 
-      // After clearPendingRanges, the dedupe guard is gone — but the first
-      // fetch is still in-flight; the second call now schedules a new fetch.
-      state.clearPendingRanges();
-      state.ensureIndexLoaded(220, pageSize: 200);
+      completers.first.completeError(Exception('offline'));
       await tester.pump();
-      expect(state.fetchCalls, fetchesAfterFirst + 1);
+      await tester.pump(const Duration(seconds: 2));
+      expect(completers, hasLength(2));
 
-      // Resolve both in-flight fetches so the test ends cleanly.
-      for (final c in completers) {
-        if (!c.isCompleted) c.complete(_result(start: 200, size: 200, totalSize: 400));
-      }
+      completers.last.complete(_result(start: 10, size: 20, totalSize: 30));
       await tester.pumpAndSettle();
+      expect(state.loadedItems, hasLength(30));
     });
 
     testWidgets('resetPaginationState clears items, totalSize, and bumps generation', (tester) async {

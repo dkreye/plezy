@@ -19,6 +19,7 @@ import 'package:plezy/media/media_item.dart';
 import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/media/media_rating.dart';
 import 'package:plezy/media/media_version.dart';
+import 'package:plezy/media/plezy_plus.dart';
 import 'package:plezy/media/media_source_info.dart';
 import 'package:plezy/media/media_server_client.dart';
 import 'package:plezy/media/server_capabilities.dart';
@@ -2472,6 +2473,36 @@ void main() {
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'overview');
     });
 
+    testWidgets('related rows that arrive later are added and the others keep their state', (tester) async {
+      final show = buildShow(summary: 'A short overview.');
+      final episodes = singleSeasonClient(show);
+      final client = _RelatedUpdatesClient(show: show, childrenByParent: episodes.childrenByParent);
+      addTearDown(client.updates.close);
+      MediaHub hub(String id, {String? identifier}) => MediaHub(
+        id: id,
+        identifier: identifier,
+        title: id,
+        type: 'show',
+        items: [
+          show.copyWith(id: '${id}_1'),
+          show.copyWith(id: '${id}_2'),
+        ],
+        size: 2,
+      );
+      final similar = hub('similar');
+
+      client.updates.add([similar]);
+      await pumpPhoneDetail(tester, client, show);
+      expect(find.byType(HubSection), findsOneWidget);
+      final state = tester.state(find.byType(HubSection));
+
+      client.updates.add([hub('editions', identifier: editionsHubIdentifier), similar]);
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(HubSection), findsNWidgets(2));
+      expect(tester.stateList(find.byType(HubSection)), contains(state));
+    });
+
     testWidgets('phone detail focuses requested season tab', (tester) async {
       final show = buildShow();
       final season1 = buildSeason(show, 1);
@@ -3401,6 +3432,16 @@ Map<String, dynamic> _previewItem(
     },
     'Media': reverseVersions ? versions.reversed.toList() : versions,
   };
+}
+
+class _RelatedUpdatesClient extends _FakeMediaServerClient implements RelatedHubsUpdatesClient {
+  _RelatedUpdatesClient({required super.show, required super.childrenByParent});
+
+  // ignore: close_sinks, the test closes it
+  final updates = StreamController<List<MediaHub>>();
+
+  @override
+  Stream<List<MediaHub>> watchRelatedHubs(String id, {int count = 10}) => updates.stream;
 }
 
 class _FakeMediaServerClient implements MediaServerClient {
