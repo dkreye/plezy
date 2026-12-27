@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:provider/provider.dart';
@@ -8,10 +10,13 @@ import '../../providers/trackers_provider.dart';
 import '../../services/settings_service.dart';
 import '../../services/trackers/tracker_constants.dart';
 import '../../utils/dialogs.dart';
+import '../../widgets/app_icon.dart';
 import '../../widgets/device_code_dialog.dart';
+import '../../widgets/focusable_list_tile.dart';
 import '../../widgets/settings_page.dart';
 import 'tracker_account_settings_body.dart';
 import 'tracker_connect_launcher.dart';
+import 'trakt_sync_dialog.dart';
 
 Future<void> startTraktConnection(BuildContext context) {
   final account = context.read<TrackersProvider>();
@@ -66,6 +71,20 @@ class TraktSettingsScreen extends StatelessWidget {
           title: Text(t.trakt.title),
           accountTitle: username != null ? t.trakt.connectedAs(username: username) : t.trakt.connected,
           accountSubtitle: t.trakt.connected,
+          accountActions: [
+            FocusableListTile(
+              leading: const AppIcon(Symbols.sync_rounded, fill: 1),
+              title: Text(traktWatchedSyncTitle),
+              subtitle: Text(traktWatchedSyncSubtitle),
+              onTap: () => unawaited(showTraktWatchedSync(context)),
+            ),
+            FocusableListTile(
+              leading: const AppIcon(Symbols.star_rounded, fill: 1),
+              title: Text(traktRatingSyncTitle),
+              subtitle: Text(traktRatingSyncSubtitle),
+              onTap: () => unawaited(showTraktRatingSync(context)),
+            ),
+          ],
           service: TrackerService.trakt,
           toggles: [
             TrackerSettingsToggle(
@@ -79,6 +98,12 @@ class TraktSettingsScreen extends StatelessWidget {
               icon: Symbols.check_circle_rounded,
               title: t.trakt.watchedSync,
               subtitle: t.trakt.watchedSyncDescription,
+            ),
+            TrackerSettingsToggle(
+              pref: SettingsService.enableTraktRatingSync,
+              icon: Symbols.star_rounded,
+              title: traktRatingToggleTitle,
+              subtitle: traktRatingToggleSubtitle,
             ),
           ],
           onDisconnect: () => _disconnect(context, account),

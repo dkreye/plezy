@@ -411,6 +411,7 @@ class PlexClient
         GracefullyCloseable,
         PersonRoleSplitClient,
         ShowCrewClient,
+        LibrarySyncClient,
         ItemMetadataRefreshClient,
         ThemeMusicClient {
   @override
@@ -4908,6 +4909,45 @@ class PlexClient
     return (items: result.items.map((m) => PlexMappers.mediaItem(m)).toList(), totalSize: result.totalSize);
   }
 
+  /// Plezy+: see [LibrarySyncClient].
+  @override
+  Future<LibraryPage<ItemWithIds>> fetchItemsWithIds(String libraryId, LibraryQuery query) async {
+    final response = await _getWithFailover(
+      '/library/sections/$libraryId/all',
+      queryParameters: {
+        ..._buildPaginationParams(query.offset, query.limit),
+        ...const PlexLibraryQueryTranslator().toQueryParameters(query),
+        'sort': 'titleSort:asc',
+        'includeGuids': 1,
+      },
+    );
+    final result = _extractLibraryContentResult(
+      response,
+      librarySectionID: _librarySectionIdFromString(libraryId),
+      start: query.offset,
+      requestedSize: query.limit,
+    );
+    final rows = _getMediaContainer(response)?['Metadata'];
+    return LibraryPage(
+      items: [
+        for (final (index, dto) in result.items.indexed)
+          (item: PlexMappers.mediaItem(dto), ids: _externalIdsOf((rows as List)[index] as Map)),
+      ],
+      totalCount: result.totalSize,
+      offset: query.offset,
+    );
+  }
+
+  /// Plezy+: Plex always notes the current time.
+  @override
+  Future<void> markWatchedAt(MediaItem item, DateTime? watchedAt) => markWatched(item);
+
+  ExternalIds _externalIdsOf(Map metadata) {
+    final guids = metadata['Guid'];
+    final modern = guids is List ? ExternalIds.fromGuids(guids) : const ExternalIds();
+    return modern.fillFrom(ExternalIds.fromLegacyPlexGuid(metadata['guid']));
+  }
+
   /// Full item with on-deck episode from a single `/library/metadata/{id}`
   /// round-trip. Implements [MediaServerClient.fetchItemWithOnDeck]. Both
   /// halves arrive together, so there is no window in which the item is known
@@ -5037,10 +5077,7 @@ class PlexClient
     final metadata = container is Map ? container['Metadata'] : null;
     if (metadata is! List || metadata.isEmpty) return const ExternalIds();
     final first = metadata.first;
-    if (first is! Map) return const ExternalIds();
-    final guids = first['Guid'];
-    final modern = guids is List ? ExternalIds.fromGuids(guids) : const ExternalIds();
-    return modern.fillFrom(ExternalIds.fromLegacyPlexGuid(first['guid']));
+    return first is Map ? _externalIdsOf(first) : const ExternalIds();
   }
 
   /// Map id-verified candidates to items, dropping any sequel the server does

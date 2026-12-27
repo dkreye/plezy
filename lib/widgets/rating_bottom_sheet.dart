@@ -14,6 +14,7 @@ import '../media/media_server_client.dart';
 import '../models/catalog/catalog_item.dart';
 import '../providers/trackers_provider.dart';
 import '../screens/settings/tracker_service_info.dart';
+import '../services/settings_service.dart';
 import '../services/trackers/tracker.dart';
 import '../services/trackers/tracker_constants.dart';
 import '../services/trackers/tracker_id_resolver.dart';
@@ -385,6 +386,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
       _serverRating = rating;
       _serverStars = value;
       widget.onServerRatingChanged?.call(rating);
+      _syncToTrakt(rating.round());
     });
   }
 
@@ -395,6 +397,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
       _serverRating = 0;
       _serverStars = 0;
       widget.onServerRatingChanged?.call(0);
+      _syncToTrakt(0);
     });
   }
 
@@ -406,6 +409,21 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
       _serverFavorite = selected;
       widget.onServerFavoriteChanged?.call(selected);
     });
+  }
+
+  /// Plezy+: passes a rating the server has taken on to Trakt, 0 to clear it.
+  void _syncToTrakt(int score) {
+    final settings = SettingsService.instanceOrNull;
+    final source = _trackerSourcesByKey[TrackerService.trakt.name];
+    if (settings == null || source == null || !settings.read(SettingsService.enableTraktRatingSync)) return;
+    if (!settings.isLibraryAllowedForTracker(TrackerService.trakt, widget.item.libraryGlobalKey)) return;
+    if (!mounted) {
+      _trackerScores[source.service] = score;
+      unawaited(_saveTrackerRatingDetached(source));
+      return;
+    }
+    setState(() => _trackerScores[source.service] = score);
+    unawaited(_submitTrackerRating(source, score: score));
   }
 
   Future<void> _submitTrackerRating(_TrackerRatingSource source, {int? score}) async {
@@ -515,6 +533,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
         final rating = _serverStars <= 0 ? -1.0 : _serverStars * 2.0;
         await client.rate(widget.item, rating);
         widget.onServerRatingChanged?.call(rating < 0 ? 0 : rating);
+        _syncToTrakt(rating < 0 ? 0 : rating.round());
         return;
       }
 
