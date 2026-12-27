@@ -94,6 +94,10 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Jellyfin: Die eigene Bewertung ist wie bei Plex eine Sterne-Bewertung von 0 bis 10 und ersetzt das Herz (Favorit) in den Details. Emby behält das Herz.
 - Mit Jellyfin+ (`dkreye/jellyfin`) zusätzlich alle Bewertungen, die der Server liefert (`Ratings`: IMDb, Rotten Tomatoes Kritiker/Publikum, TMDB, Metacritic, Letterboxd, Trakt). `<userrating>` aus der .nfo-Datei steht als weißer Stern (Textfarbe) an erster Stelle, für alle Benutzer gleich; der gelbe Stern bleibt die Bewertung des Benutzers. Bibliotheken lassen sich nach der eigenen Bewertung und getrennt davon nach der NFO-Bewertung sortieren und filtern.
 
+### Sammlungen
+- Jellyfin: Eine Sammlung, die aus einer Bibliothek heraus geöffnet wird („Sammlungen“ oder „Durchsuchen“), zeigt nur die Einträge dieser Bibliothek; Abspielen, Zufall und Download ebenso. Von anderswo (Suche, Startseite) geöffnet zeigt sie alle.
+- Jellyfin: Der Reiter „Sammlungen“ zeigt nur Sammlungen mit mindestens einem Eintrag aus der gewählten Bibliothek. „Zur Sammlung hinzufügen“ bietet weiterhin alle an, denn Jellyfin-Sammlungen gelten bibliotheksübergreifend.
+
 ### Versionen
 - Die Versionsauswahl (Wiedergabe, Download, Watch Together) zeigt statt der technischen Angaben den Versionsnamen aus dem Dateinamen: den Teil nach dem letzten „ - “ ohne Endung („Buddy Buddy (1981) - 528p.mkv“ → „528p“, auch Sprachkürzel wie „en“).
 - Nur bei mehreren Versionen und nur, wenn jede Version einen eigenen, unterschiedlichen Namen ergibt; sonst bleiben die technischen Angaben. Benutzer mit eingeschränktem Zugriff bekommen von Plex keine Dateipfade und sehen ebenfalls die Technik.

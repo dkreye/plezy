@@ -125,6 +125,7 @@ mixin _JellyfinClientInternals on MediaServerCacheMixin {
 
   MediaItem? _mapItem(Map<String, dynamic> json);
   List<MediaItem> _mapItems(Iterable<Map<String, dynamic>> items);
+  List<MediaItem> _stampCollectionLibrary(List<MediaItem> items, String libraryId);
   String? _absolutizeImagePath(String? path);
 
   /// Per-facet value listing shared by the browse part (library filters) and

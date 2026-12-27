@@ -7,6 +7,7 @@ import '../focus/focusable_text_field.dart';
 import '../focus/key_event_utils.dart';
 import '../i18n/strings.g.dart';
 import '../media/library_query.dart';
+import '../media/media_backend.dart';
 import '../media/media_item.dart';
 import '../media/media_playlist.dart';
 import '../media/media_server_client.dart';
@@ -269,7 +270,14 @@ class CollectionSelectionDialog extends StatelessWidget {
       title: t.collections.selectCollection,
       searchHint: t.collections.searchCollections,
       emptyMessage: t.libraries.noCollections,
-      loadPage: (start, size, abort) => client.fetchCollectionsPage(libraryId, start: start, size: size, abort: abort),
+      // Plezy+: Jellyfin's collections span libraries, so any of them can take
+      // the item, also an empty one or one without items from this library.
+      loadPage: (start, size, abort) => client.fetchCollectionsPage(
+        client.backend == MediaBackend.plex ? libraryId : '',
+        start: start,
+        size: size,
+        abort: abort,
+      ),
       itemTitle: (collection) => collection.title ?? '',
       itemBuilder: (context, collection) => FocusableListTile(
         leading: const AppIcon(Symbols.collections_rounded, fill: 1),
