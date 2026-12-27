@@ -245,7 +245,19 @@ class JellyfinLibraryQueryTranslator implements LibraryQueryTranslator {
     final claimed = <String>{};
     for (final clause in clauses) {
       final values = clause.values.where((value) => value.isNotEmpty).toList();
-      if (values.isEmpty || !claimed.add(clause.field)) continue;
+      if (values.isEmpty) continue;
+      // The ranges: their two bounds are separate clauses and parameters.
+      final range = switch (clause.field) {
+        MediaFilterField.userRating => 'UserRating',
+        MediaFilterField.nfoRating => 'NfoRating',
+        _ => null,
+      };
+      if (range != null) {
+        if (clause.op == LibraryFilterOperator.atLeast) params['min$range'] = values.first;
+        if (clause.op == LibraryFilterOperator.atMost) params['max$range'] = values.first;
+        continue;
+      }
+      if (!claimed.add(clause.field)) continue;
       final negated = clause.op.isNegated;
       switch (clause.field) {
         case MediaFilterField.unwatched:
@@ -313,6 +325,8 @@ class JellyfinLibraryQueryTranslator implements LibraryQueryTranslator {
       'runtime' => 'Runtime',
       'officialRating' => 'OfficialRating',
       'criticRating' => 'CriticRating',
+      'userRating' => 'UserRating',
+      'nfoRating' => 'NfoRating',
       'startDate' => 'StartDate',
       'airTime' => 'AirTime',
       'studio' => 'Studio',

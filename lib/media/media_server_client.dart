@@ -496,7 +496,7 @@ abstract class MediaServerClient {
   Future<void> removeFromContinueWatching(MediaItem item);
 
   /// Rate the item on a 0–10 scale. Backends without numeric ratings
-  /// (Jellyfin) collapse to like/dislike — see [ServerCapabilities.numericUserRating].
+  /// (Emby) collapse to like/dislike — see [ServerCapabilities.numericUserRating].
   /// Throws [MediaServerHttpException] on failure, mirroring [markWatched] /
   /// [markUnwatched] / [removeFromContinueWatching] — callers wrap the
   /// awaited call in `try/catch` and surface a snackbar on the catch arm.

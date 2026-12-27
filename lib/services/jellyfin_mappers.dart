@@ -290,6 +290,7 @@ class JellyfinMappers {
       updatedAt: jellyfinIsoToEpochSeconds(item['DateLastSaved'] as String? ?? item['DateModified'] as String?),
       rating: (item['CommunityRating'] as num?)?.toDouble(),
       ratings: _ratingSources(item, kind),
+      userRating: dialect == MediaBrowserDialect.jellyfin ? flexibleDouble(_userData(item)?['Rating']) : null,
       isFavorite: _userData(item)?['IsFavorite'] as bool?,
       genres: _stringListOrNamePairs(item['Genres'], item['GenreItems']),
       directors: _peopleByType(item['People'], 'Director'),
@@ -441,18 +442,38 @@ class JellyfinMappers {
   /// so it stays the generic `audience` source with no brand badge.
   /// `CriticRating` is the Rotten Tomatoes Tomatometer as a 0-100 percent, so
   /// it is divided rather than range-sniffed: a Tomatometer of 9 means 9%.
+  ///
+  /// Plezy+: a Jellyfin+ server adds `Ratings`, one 0-10 score per named
+  /// source. The Tomatometer above then only fills a gap, and the community
+  /// score is left out once a named online source is there.
   static List<MediaRatingSource>? _ratingSources(Map<String, dynamic> item, MediaKind kind) {
     // Photo items reuse CommunityRating for the EXIF 0-5 star rating.
     if (kind == MediaKind.photo) return null;
 
     final ratings = <MediaRatingSource>[];
-    if (_finiteRating(item['CommunityRating']) case final community? when community >= 0 && community <= 10) {
+    if (item['Ratings'] case final List<dynamic> named) {
+      for (final entry in named) {
+        if (entry is! Map || entry['Source'] is! String) continue;
+        final rating = MediaRatingSource.fromScale(
+          entry['Source'] as String,
+          _finiteRating(entry['Value']),
+          scale: 10,
+          votes: flexibleInt(entry['Votes']),
+        );
+        if (rating != null) ratings.add(rating);
+      }
+    }
+    final hasOnline = ratings.any((rating) => rating.source != nfoRatingSource);
+    if (_finiteRating(item['CommunityRating']) case final community?
+        when !hasOnline && community >= 0 && community <= 10) {
       ratings.add(MediaRatingSource(source: 'audience', value: community));
     }
-    if (_finiteRating(item['CriticRating']) case final critic? when critic >= 0 && critic <= 100) {
+    if (_finiteRating(item['CriticRating']) case final critic?
+        when critic >= 0 && critic <= 100 && !ratings.any((rating) => rating.source == 'rottenTomatoesCritic')) {
       ratings.add(MediaRatingSource(source: 'rottenTomatoesCritic', value: critic / 10));
     }
-    return ratings.isEmpty ? null : ratings;
+    if (ratings.isEmpty) return null;
+    return item['Ratings'] == null ? ratings : inRatingDisplayOrder(ratings);
   }
 
   static double? _finiteRating(Object? value) {

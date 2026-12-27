@@ -127,11 +127,11 @@ void main() {
         'DELETE /UserPlayedItems/item-1?userId=user-1',
         'POST /UserFavoriteItems/item-1?userId=user-1',
         'DELETE /UserFavoriteItems/item-1?userId=user-1',
-        'POST /UserItems/item-1/Rating?userId=user-1&Likes=true',
+        'POST /UserItems/item-1/UserData?userId=user-1',
         'DELETE /UserItems/item-1/Rating?userId=user-1',
       ]);
       expect(embyRequests.requests.every((request) => request.body.isEmpty), isTrue);
-      expect(jellyfinRequests.requests.every((request) => request.body.isEmpty), isTrue);
+      expect(jellyfinRequests.requests.map((request) => request.body).where((body) => body.isNotEmpty), ['{"Rating":7.0}']);
     });
 
     test('both dialects read Continue Watching from the dedicated resume route', () async {

@@ -26,8 +26,8 @@ class ServerCapabilities {
   /// returns synthesized hubs but with sparser categorisation.
   final bool richHubs;
 
-  /// Numeric ratings (Plex 0–10 via [Item.userRating]). Jellyfin has no
-  /// numeric user rating, so star sliders should be hidden.
+  /// Numeric ratings (0–10 via [Item.userRating]). Emby only stores a
+  /// like/dislike, so star sliders should be hidden there.
   final bool numericUserRating;
 
   /// Per-user favorite flag ("heart") on media items. Jellyfin exposes it via
@@ -116,7 +116,7 @@ class ServerCapabilities {
     liveTvDvr: true,
     videoTranscoding: true,
     richHubs: false,
-    numericUserRating: false,
+    numericUserRating: true,
     userFavorites: true,
     externalSubtitleSearch: false,
     richMetadataEdit: true,

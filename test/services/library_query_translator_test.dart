@@ -372,6 +372,34 @@ void main() {
       expect(notFavorite, isNot(contains('Filters')));
     });
 
+    test('own rating bounds become two parameters', () {
+      final params = translator.toQueryParameters(
+        const LibraryQuery(
+          filters: [
+            LibraryFilter(field: 'userRating', op: LibraryFilterOperator.atLeast, values: ['7']),
+            LibraryFilter(field: 'userRating', op: LibraryFilterOperator.atMost, values: ['9']),
+          ],
+        ),
+      );
+      expect(params['minUserRating'], '7');
+      expect(params['maxUserRating'], '9');
+    });
+
+    test('NFO rating is a range and a sort of its own', () {
+      final params = translator.toQueryParameters(
+        const LibraryQuery(
+          sort: LibrarySort(field: 'nfoRating', direction: LibrarySortDirection.descending),
+          filters: [
+            LibraryFilter(field: 'nfoRating', op: LibraryFilterOperator.atLeast, values: ['9']),
+          ],
+        ),
+      );
+      expect(params['minNfoRating'], '9');
+      expect(params, isNot(contains('maxNfoRating')));
+      expect(params['SortBy'], 'NfoRating');
+      expect(params['SortOrder'], 'Descending');
+    });
+
     test('unwatched + favorites combine into a comma-separated Filters list', () {
       final params = translator.toQueryParameters(
         const LibraryQuery(

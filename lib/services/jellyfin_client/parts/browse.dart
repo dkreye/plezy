@@ -262,6 +262,9 @@ String _jellyfinFolderSortName(Map<String, dynamic> item) {
   return raw.toLowerCase();
 }
 
+/// Plezy+: the `<userrating>` of the NFO, shown as the white star.
+String get _nfoRatingTitle => LocaleSettings.currentLocale == AppLocale.de ? 'NFO-Bewertung' : 'NFO rating';
+
 /// Aggregate/facet filter lookups are kept isolated from the paged Browse tab
 /// so failures on very large libraries do not prevent the library from opening.
 const _filtersTimeout = Duration(seconds: 8);
@@ -443,6 +446,20 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
         type: 'filter',
         operators: valueOperators,
       ),
+      // Plezy+: needs a Jellyfin+ server, others ignore it.
+      if (dialect == MediaBrowserDialect.jellyfin && libraryKind?.isMusic != true)
+        for (final (field, title) in [
+          (MediaFilterField.userRating, t.libraries.sortLabels.userRating),
+          (MediaFilterField.nfoRating, _nfoRatingTitle),
+        ])
+          MediaFilter(
+            filter: field,
+            filterType: MediaFilterType.integer,
+            key: '',
+            title: title,
+            type: 'filter',
+            operators: const [LibraryFilterOperator.atLeast, LibraryFilterOperator.atMost],
+          ),
     ];
     final data = await _safeFetchFilterPayload(libraryId);
     if (data == null) return LibraryFilterResult(filters: filters, cachedValues: const {});
@@ -639,6 +656,21 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
         title: t.libraries.sortLabels.criticRating,
         defaultDirection: 'desc',
       ),
+      // Plezy+: needs a Jellyfin+ server, others sort by title instead.
+      if (dialect == MediaBrowserDialect.jellyfin)
+        MediaSort(
+          key: 'userRating',
+          descKey: 'userRating:desc',
+          title: t.libraries.sortLabels.userRating,
+          defaultDirection: 'desc',
+        ),
+      if (dialect == MediaBrowserDialect.jellyfin)
+        MediaSort(
+          key: 'nfoRating',
+          descKey: 'nfoRating:desc',
+          title: _nfoRatingTitle,
+          defaultDirection: 'desc',
+        ),
       MediaSort(
         key: 'addedAt',
         descKey: 'addedAt:desc',
@@ -699,7 +731,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
 
     if (libraryType?.toLowerCase() == 'show') {
       sorts.insert(
-        4,
+        sorts.indexWhere((sort) => sort.key == 'addedAt') + 1,
         MediaSort(
           key: 'episode.addedAt',
           descKey: 'episode.addedAt:desc',

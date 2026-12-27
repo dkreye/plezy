@@ -70,6 +70,12 @@ abstract final class MediaFilterField {
   static const contentRating = 'contentRating';
   static const tag = 'tag';
 
+  /// The viewer's own 0-10 rating on a Jellyfin+ server.
+  static const userRating = 'userRating';
+
+  /// The `<userrating>` of the NFO on a Jellyfin+ server.
+  static const nfoRating = 'nfoRating';
+
   /// Plex-only: substring match over the item's full file path. Undocumented
   /// but supported on movie and episode queries; it errors on show queries,
   /// so the Plex client only offers it for those two kinds.

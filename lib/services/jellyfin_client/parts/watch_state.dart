@@ -67,16 +67,22 @@ mixin _JellyfinWatchStateMethods on _JellyfinClientInternals {
 
   @override
   Future<void> rate(MediaItem item, double rating) async {
-    // Lossy mapping — the MediaBrowser API only stores a binary like/dislike.
-    // Treat a negative input as "clear the rating" (DELETE), >= 6/10 as a like
-    // (POST Likes=true), and the rest as a dislike (POST Likes=false).
-    // No longer reachable from the rate sheet, which uses [setFavorite]
-    // for MediaBrowser servers instead; kept as transport for the abstract member.
+    // Plezy+: Jellyfin stores a 0-10 rating per user, writable only through the
+    // item's user data; its rating route knows like/dislike and clearing. Emby
+    // gets the lossy mapping: >= 6/10 is a like, anything below a dislike.
+    // A negative input clears the rating.
+    final query = {'userId': connection.userId};
     final response = rating < 0
-        ? await _http.delete(paths.itemRating(item.id), queryParameters: {'userId': connection.userId})
+        ? await _http.delete(paths.itemRating(item.id), queryParameters: query)
+        : dialect == MediaBrowserDialect.jellyfin
+        ? await _http.post(
+            paths.userItemData(item.id),
+            queryParameters: query,
+            body: {'Rating': rating.clamp(0, 10).toDouble()},
+          )
         : await _http.post(
             paths.itemRating(item.id),
-            queryParameters: {'userId': connection.userId, 'Likes': (rating >= 6.0).toString()},
+            queryParameters: {...query, 'Likes': (rating >= 6.0).toString()},
           );
     throwIfHttpError(response);
   }
