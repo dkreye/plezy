@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:plezy/database/app_database.dart';
 import 'package:plezy/exceptions/media_server_exceptions.dart';
+import 'package:plezy/media/media_kind.dart';
 import 'package:plezy/services/jellyfin_api_cache.dart';
 import 'package:plezy/services/jellyfin_client.dart';
 import 'package:plezy/utils/media_server_http_client.dart';
@@ -28,6 +29,10 @@ const _views = [
   {'Id': 'lib-shows', 'Name': 'Shows', 'CollectionType': 'tvshows', 'Type': 'CollectionFolder'},
   {'Id': 'lib-music', 'Name': 'Music', 'CollectionType': 'music', 'Type': 'CollectionFolder'},
 ];
+
+/// Plezy+: every library is also asked for its collections. The tests on how
+/// the libraries themselves are searched leave those requests out.
+bool _asksForCollections(Uri uri) => uri.queryParameters['IncludeItemTypes'] == 'BoxSet';
 
 /// A search hit as Jellyfin actually returns it: no library field of any kind.
 Map<String, dynamic> _hit(String id, String type, String name) => {'Id': id, 'Type': type, 'Name': name};
@@ -52,7 +57,7 @@ void main() {
   }) {
     return factory(
       httpClient: MockClient((request) async {
-        captured.add(request.url);
+        if (!_asksForCollections(request.url)) captured.add(request.url);
         final path = request.url.path;
         if (path.endsWith('/Views')) return jsonResponse({'Items': views});
         if (path == '/Items') {
@@ -103,6 +108,30 @@ void main() {
       'lib-music',
       'lib-music',
     ]);
+  });
+
+  test('collections are found through the libraries that hold their titles', () async {
+    final client = makeClient(
+      [],
+      itemsByParent: {
+        'lib-movies': [_hit('box-films', 'BoxSet', 'The Films'), _hit('box-both', 'BoxSet', 'The Both')],
+        'lib-shows': [_hit('box-both', 'BoxSet', 'The Both'), _hit('box-shows', 'BoxSet', 'The Shows')],
+      },
+    );
+    addTearDown(client.close);
+
+    final all = await client.searchItems('the');
+    expect(
+      {for (final item in all) item.id: item.libraryId},
+      {'box-films': 'lib-movies', 'box-both': null, 'box-shows': 'lib-shows'},
+    );
+    expect(all.map((item) => item.kind).toSet(), {MediaKind.collection});
+
+    final visible = await client.searchItems('the', excludedLibraryIds: {'lib-shows'});
+    expect(
+      {for (final item in visible) item.id: item.libraryId},
+      {'box-films': 'lib-movies', 'box-both': 'lib-movies'},
+    );
   });
 
   test('a hidden library is excluded by scoping one request per visible library', () async {
@@ -230,7 +259,7 @@ void main() {
     ];
     final client = testJellyfinClient(
       httpClient: MockClient((request) async {
-        captured.add(request.url);
+        if (!_asksForCollections(request.url)) captured.add(request.url);
         if (request.url.path.endsWith('/Views')) return jsonResponse({'Items': views});
         return jsonResponse({'Items': <Map<String, dynamic>>[]});
       }),
@@ -266,7 +295,7 @@ void main() {
     final captured = <Uri>[];
     final client = testJellyfinClient(
       httpClient: MockClient((request) async {
-        captured.add(request.url);
+        if (!_asksForCollections(request.url)) captured.add(request.url);
         if (request.url.path.endsWith('/Views')) {
           viewsServed++;
           // Snapshot BEFORE gating: the delayed response must carry the views
