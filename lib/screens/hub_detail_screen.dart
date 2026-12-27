@@ -256,7 +256,8 @@ class _HubDetailScreenState extends State<HubDetailScreen>
   }
 
   bool _shouldUsePaginatedLoader(MediaServerClient client) =>
-      client.backend.usesMediaBrowserApi && widget.hub.id.endsWith('.recent');
+      client.backend.usesMediaBrowserApi &&
+      const {'recent', 'released', 'episodes', 'unseen', 'seen'}.contains(widget.hub.id.split('.').last);
 
   @override
   Future<LibraryPage<MediaItem>> fetchPage(int start, int size, AbortController? abort) async {

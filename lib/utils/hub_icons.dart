@@ -17,6 +17,15 @@ IconData hubIconFor(MediaHub hub) {
   if (hub.isContinueWatchingHub || title.contains('continue watching') || title.contains('on deck')) {
     return Symbols.play_circle_rounded;
   }
+  // Plezy+: the rows of a Jellyfin library, whatever the language of the title.
+  switch (hub.id.startsWith('library.') ? hub.id.split('.').last : null) {
+    case 'released' || 'episodes':
+      return Symbols.new_releases_rounded;
+    case 'unseen':
+      return Symbols.visibility_off_rounded;
+    case 'seen' || 'seenshows':
+      return Symbols.visibility_rounded;
+  }
   for (final (keywords, icon) in _titleKeywordIcons) {
     if (keywords.any(title.contains)) return icon;
   }
