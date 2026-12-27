@@ -171,6 +171,7 @@ class PlexFileInfoStreamReader implements FileInfoStreamReader {
       selected: flexibleBool(stream['selected']),
       forced: flexibleBool(stream['forced']),
       key: stream['key'] as String?,
+      isDefault: flexibleBool(stream['default']),
     );
   }
 }
@@ -228,6 +229,7 @@ class JellyfinFileInfoStreamReader implements FileInfoStreamReader {
       key: f.isExternal ? f.deliveryUrl : null,
       external: f.isExternalFile,
       usesExternalDelivery: f.usesExternalDelivery,
+      isDefault: f.isDefault,
     );
   }
 }

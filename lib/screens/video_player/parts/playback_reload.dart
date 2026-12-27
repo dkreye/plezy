@@ -64,6 +64,12 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         newPreset == null &&
         newAudioStreamId == null;
     if (widget.isLive && !isLiveSubtitleSwitch) return PlaybackSourceChangeOutcome.unavailable;
+    // Plezy+: audio switched by the server takes its subtitles along.
+    var subtitleChoice = newSubtitleChoice;
+    if (newAudioStreamId != null && subtitleChoice == null && newMediaIndex == null) {
+      final audio = _currentMediaInfo?.audioTracks.where((track) => track.id == newAudioStreamId).firstOrNull;
+      if (audio != null) subtitleChoice = _subtitleChoiceForAudio(audio.languageCode ?? audio.language);
+    }
     final transitionLease = _transitionGate.tryAcquire(PlaybackTransition.switchingSource);
     if (transitionLease == null) return PlaybackSourceChangeOutcome.busy;
     try {
@@ -74,7 +80,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
         newMediaIndex: newMediaIndex,
         newPreset: newPreset,
         newAudioStreamId: newAudioStreamId,
-        newSubtitleChoice: newSubtitleChoice,
+        newSubtitleChoice: subtitleChoice,
       );
     } finally {
       _transitionGate.release(transitionLease);

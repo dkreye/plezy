@@ -1132,6 +1132,7 @@ class PlexClient
   /// Returns libraries automatically tagged with this client's serverId and serverName.
   /// Prefers /media/providers data (includes individually shared items),
   /// falls back to /library/sections for old servers.
+  @override
   Future<List<PlexLibraryDto>> _getLibraries() async {
     if (_providerLibraries.isNotEmpty) return _providerLibraries;
     // Fallback for old servers that don't support /media/providers

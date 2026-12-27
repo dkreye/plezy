@@ -178,7 +178,7 @@ class CastMemberStripState extends State<CastMemberStrip> {
     final theme = Theme.of(context);
     // Plezy+: the captions of the poster rows (MediaCard): title w600 13/1.1,
     // caption 11/1.1 muted, 2 px below the artwork, no gap between them.
-    const TextStyle? nameStyle = TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.1);
+    const nameStyle = TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.1);
     final secondaryStyle = theme.textTheme.bodySmall?.copyWith(
       fontSize: 11,
       height: 1.1,

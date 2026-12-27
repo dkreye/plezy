@@ -76,6 +76,7 @@ import '../services/settings_service.dart';
 import '../services/sleep_timer_service.dart';
 import '../services/subtitle_preference.dart';
 import '../services/track_manager.dart';
+import '../services/smart_subtitles.dart';
 import '../services/track_selection_service.dart';
 import '../services/ambient_lighting_service.dart';
 import '../services/video_filter_manager.dart';
@@ -778,6 +779,9 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
   int? _selectedAudioStreamId;
   AudioTrack? _preferredAudioTrack;
   SubtitlePreference? _preferredSubtitleTrack;
+
+  /// Plezy+: the audio language the subtitles of a source were last chosen for.
+  ({MediaSourceInfo source, String? language})? _audioOfSubtitles;
   SubtitlePreference? _preferredSecondarySubtitleTrack;
 
   /// Last explicit track choices made on this screen. They survive in-place
@@ -2831,6 +2835,45 @@ class VideoPlayerScreenState extends State<VideoPlayerScreen>
       _sessionAudioPreference = track;
     }
     await _trackManager?.onAudioTrackSelectedByUser(track);
+    await _applySubtitlesForAudio(track.language);
+  }
+
+  /// Plezy+: lets the subtitles follow a change of the audio.
+  Future<void> _applySubtitlesForAudio(String? language) async {
+    final choice = _subtitleChoiceForAudio(language);
+    if (choice != null) await _switchPlaybackSource(newSubtitleChoice: choice);
+  }
+
+  /// Plezy+: the subtitles that go with audio in [language], or null to keep
+  /// the current ones (see [subtitleChoiceAfterAudioChange]).
+  PlaybackSourceSubtitleChoice? _subtitleChoiceForAudio(String? language) {
+    final info = _currentMediaInfo;
+    if (info == null || widget.isLive || !mounted) return null;
+
+    final last = _audioOfSubtitles;
+    final String? previousLanguage;
+    if (last != null && identical(last.source, info)) {
+      previousLanguage = last.language;
+    } else {
+      // The first change: before it, the audio playback started with was on.
+      final service = TrackSelectionService(
+        profileSettings: context.read<AccountPreferencesController>().activePreferences,
+        metadata: _currentMetadata,
+        plexMediaInfo: info,
+      );
+      final audioTracks = PlaybackSubtitleResolver.audioTracksForSource(info);
+      previousLanguage = service.selectAudioTrack(audioTracks, _trackManager?.preferredAudioTrack)?.track.language;
+    }
+    _audioOfSubtitles = (source: info, language: language);
+
+    final tracks = _sourceSubtitleTracksForControls();
+    return subtitleChoiceAfterAudioChange(
+      tracks: tracks,
+      profile: context.read<AccountPreferencesController>().activePreferences,
+      current: _selectedSourceSubtitleChoiceForControls(tracks) ?? const PlaybackSourceSubtitleChoice.off(),
+      previousAudioLanguage: previousLanguage,
+      audioLanguage: language,
+    );
   }
 
   Future<void> _onSubtitleTrackChanged(SubtitleTrack track, {int? sourceStreamId}) async {

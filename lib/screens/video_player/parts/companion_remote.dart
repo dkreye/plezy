@@ -61,5 +61,8 @@ extension _VideoPlayerCompanionRemoteMethods on VideoPlayerScreenState {
     }
   }
 
-  void _cycleAudioTrack() => _trackManager?.cycleAudioTrack();
+  void _cycleAudioTrack() {
+    final cycled = _trackManager?.cycleAudioTrack();
+    if (cycled != null) unawaited(_applySubtitlesForAudio(cycled.language));
+  }
 }
