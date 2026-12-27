@@ -12,19 +12,109 @@ on:
     branches: [plezy-plus]
 
 jobs:
+  # Schlaegt ein Test fehl, wird keine APK gebaut.
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: "3.47.1"
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile --no-example
+
+      - run: scripts/run_tests.sh
+
+  # Code-Analyse und Formatierung wie im Original (Job "analyze" der ci.yml). Laeuft neben den Tests
+  # und haelt die APK nicht auf.
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: "3.47.1"
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Verify native formatting
+        run: scripts/format_native.sh --check
+
+      - name: Install wakelock_plus development dependencies
+        working-directory: packages/wakelock_plus
+        run: flutter pub get --enforce-lockfile --no-example
+
+      - name: Verify generated files committed
+        run: scripts/codegen.sh --check
+
+      - name: Verify translation hygiene
+        run: python3 scripts/checks/clean_translations.py --check --strict
+
+      - name: Verify workflow and script guards
+        run: bash scripts/ci_guard_checks.sh
+
+      - name: Verify formatting
+        run: |
+          paths=(lib)
+          [ ! -d test ] || paths+=(test)
+          find "${paths[@]}" -name "*.dart" ! -name "*.g.dart" ! -name "*.freezed.dart" -type f -print0 |
+            xargs -0 -r dart format --set-exit-if-changed || { git --no-pager diff; exit 1; }
+
+      - name: Verify icon consistency
+        run: dart run scripts/checks/check_icon_consistency.dart
+
+      - name: Analyze code
+        run: dart run scripts/checks/check_analyzer.dart
+
+      - name: Check for unused code
+        run: |
+          echo "🔍 Checking for unused code..."
+          dart run dart_code_linter:metrics check-unused-code lib 2>&1 | tee unused_code.txt
+          if grep -qi "no unused code found" unused_code.txt; then
+            echo "✅ No unused code found"
+          else
+            echo "❌ Found unused code:"
+            cat unused_code.txt
+            exit 1
+          fi
+
+      - name: Check for unused files
+        run: |
+          echo "🔍 Checking for unused files..."
+          dart run dart_code_linter:metrics check-unused-files lib 2>&1 | tee unused_files.txt
+          if grep -qi "no unused files found" unused_files.txt; then
+            echo "✅ No unused files found"
+          else
+            echo "❌ Found unused files:"
+            cat unused_files.txt
+            exit 1
+          fi
+
   apk:
+    needs: tests
     runs-on: ubuntu-latest
     env:
       KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@03ad4de0992f5dab5e18fcb136590ce7c4a0ac95 # v5
         with:
           distribution: temurin
           java-version: "21"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           flutter-version: "3.47.1"
@@ -65,7 +155,7 @@ jobs:
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk out/plezy-plus-arm64-v8a.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk out/plezy-plus-armeabi-v7a.apk
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: plezy-plus-apk
           path: out/*.apk

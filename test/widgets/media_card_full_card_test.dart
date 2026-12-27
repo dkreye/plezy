@@ -34,6 +34,9 @@ import '../test_helpers/media_items.dart';
 import '../test_helpers/multi_server_fixtures.dart';
 import '../test_helpers/prefs.dart';
 
+/// The list row draws a span, the grid caption plain data.
+String _plainText(Text text) => text.data ?? text.textSpan?.toPlainText() ?? '';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -413,11 +416,12 @@ void main() {
     );
 
     final metadata = tester.widget<Text>(
-      find.byWidgetPredicate((widget) => widget is Text && (widget.data?.contains('8.6★') ?? false)),
+      find.byWidgetPredicate((widget) => widget is Text && _plainText(widget).contains('8.6★')),
     );
-    expect(metadata.data, startsWith('PG-13 • 2024 • 2h 5m'));
-    expect(metadata.data, contains('8.6★ (12.3K)'));
-    expect(metadata.data, contains('Drama, Mystery'));
+    // Plezy+: the year leads, as in every other metadata line.
+    expect(_plainText(metadata), startsWith('2024 • PG-13 • 2h 5m'));
+    expect(_plainText(metadata), contains('8.6★ (12.3K)'));
+    expect(_plainText(metadata), contains('Drama, Mystery'));
   });
 
   testWidgets('full bleed focusable media card lifts the glow into an overlay above siblings', (tester) async {

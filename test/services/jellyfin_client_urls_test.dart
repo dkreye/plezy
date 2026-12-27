@@ -3868,15 +3868,16 @@ void main() {
       expect(specialsApart!.map((e) => e.id), ['ep-1', 'ep-2', 'special']);
     });
 
-    test('fetchPersonMediaPage queries items by person id', () async {
-      Uri? captured;
+    test('fetchPersonMediaPage queries acting and crew roles by person id', () async {
+      final captured = <Uri>[];
       final scoped = JellyfinClient.forTesting(
         connection: _conn(),
         httpClient: MockClient((req) async {
-          captured = req.url;
+          captured.add(req.url);
+          final acting = req.url.queryParameters['PersonTypes']!.contains('Actor');
           return jsonResponse({
             'Items': [
-              {'Id': 'movie-1', 'Type': 'Movie', 'Name': 'Movie'},
+              {'Id': acting ? 'acted' : 'directed', 'Type': 'Movie', 'Name': 'Movie'},
             ],
             'TotalRecordCount': 1,
           });
@@ -3886,18 +3887,22 @@ void main() {
 
       final page = await scoped.fetchPersonMediaPage('person-1');
 
-      expect(page.items.single.id, 'movie-1');
-      expect(captured, isNotNull);
-      expect(captured!.path, '/Items');
-      expect(captured!.queryParameters['userId'], 'user-1');
-      expect(captured!.queryParameters['PersonIds'], 'person-1');
-      expect(captured!.queryParameters['IncludeItemTypes'], 'Movie,Series');
-      expect(captured!.queryParameters['Recursive'], 'true');
-      expect(captured!.queryParameters['SortBy'], 'PremiereDate,ProductionYear,SortName');
-      expect(captured!.queryParameters['SortOrder'], 'Descending,Descending,Ascending');
-      expect(captured!.queryParameters['CollapseBoxSetItems'], 'false');
-      expect(captured!.queryParameters['EnableImageTypes'], 'Primary,Backdrop,Logo');
-      expect(captured!.queryParameters['ImageTypeLimit'], '3');
+      // Plezy+: the cast section comes first, then the crew section.
+      expect(page.items.map((item) => item.id), ['acted', 'directed']);
+      expect(scoped.personCastCount('person-1'), 1);
+      expect(captured, hasLength(2));
+      for (final uri in captured) {
+        expect(uri.path, '/Items');
+        expect(uri.queryParameters['userId'], 'user-1');
+        expect(uri.queryParameters['PersonIds'], 'person-1');
+        expect(uri.queryParameters['IncludeItemTypes'], 'Movie,Series');
+        expect(uri.queryParameters['Recursive'], 'true');
+        expect(uri.queryParameters['SortBy'], 'PremiereDate,ProductionYear,SortName');
+        expect(uri.queryParameters['SortOrder'], 'Descending,Descending,Ascending');
+        expect(uri.queryParameters['CollapseBoxSetItems'], 'false');
+        expect(uri.queryParameters['EnableImageTypes'], 'Primary,Backdrop,Logo');
+        expect(uri.queryParameters['ImageTypeLimit'], '3');
+      }
     });
 
     test('fetchItemWithOnDeck keeps resumable NextUp semantics for show detail lookup', () async {
@@ -5221,7 +5226,12 @@ void main() {
       final collection = (await client.fetchCollectionsPage('lib-movies')).items.single;
       expect(collection.libraryId, 'lib-movies');
 
-      final page = await client.fetchCollectionPage(collection.id, start: 0, size: 200, libraryId: collection.libraryId);
+      final page = await client.fetchCollectionPage(
+        collection.id,
+        start: 0,
+        size: 200,
+        libraryId: collection.libraryId,
+      );
       expect(page.items.map((item) => item.id), ['c', 'b']);
       expect(page.totalCount, 2);
 
@@ -5295,25 +5305,23 @@ void main() {
   });
 
   group('JellyfinClient paged media lists', () {
-    test('fetchPersonMediaPage uses requested page bounds', () async {
+    test('fetchPersonMediaPage pages through the joined roles', () async {
       final routed = _routedClient({
         '/Items': {
           'Items': [
             {'Id': 'movie-1', 'Name': 'Movie', 'Type': 'Movie'},
           ],
-          'TotalRecordCount': 40,
+          'TotalRecordCount': 1,
         },
       });
 
-      final page = await routed.client.fetchPersonMediaPage('person-1', start: 20, size: 10);
+      // Plezy+: one credit as cast and one as crew, paged on the client.
+      final page = await routed.client.fetchPersonMediaPage('person-1', start: 1, size: 10);
 
       expect(page.items.single.id, 'movie-1');
-      expect(page.totalCount, 40);
-      expect(page.offset, 20);
-      final query = routed.requests['/Items']!.queryParameters;
-      expect(query['PersonIds'], 'person-1');
-      expect(query['StartIndex'], '20');
-      expect(query['Limit'], '10');
+      expect(page.totalCount, 2);
+      expect(page.offset, 1);
+      expect(routed.requests['/Items']!.queryParameters['PersonIds'], 'person-1');
     });
 
     test('fetchPersonDetails maps the Person item fields Jellyfin shows on its person page', () async {

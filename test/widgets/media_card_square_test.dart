@@ -89,14 +89,14 @@ void main() {
       ),
     );
 
-    // Square (music) grids get breathing room.
+    // Square (music) grids get breathing room. Plezy+ adds a gap below the captions.
     expect(square!.crossAxisSpacing, GridLayoutConstants.squareGridSpacing);
-    expect(square!.mainAxisSpacing, GridLayoutConstants.squareGridSpacing);
+    expect(square!.mainAxisSpacing, GridLayoutConstants.squareGridSpacing + MediaGridGeometry.captionRowGap);
     // Poster and wide grids keep the platform default (0 off-automotive).
     expect(poster!.crossAxisSpacing, GridLayoutConstants.crossAxisSpacing);
-    expect(poster!.mainAxisSpacing, GridLayoutConstants.crossAxisSpacing);
+    expect(poster!.mainAxisSpacing, GridLayoutConstants.crossAxisSpacing + MediaGridGeometry.captionRowGap);
     expect(wide!.crossAxisSpacing, GridLayoutConstants.crossAxisSpacing);
-    expect(wide!.mainAxisSpacing, GridLayoutConstants.crossAxisSpacing);
+    expect(wide!.mainAxisSpacing, GridLayoutConstants.crossAxisSpacing + MediaGridGeometry.captionRowGap);
     // Full-bleed TV gutters are unchanged.
     expect(fullBleed!.crossAxisSpacing, GridLayoutConstants.fullCardGridSpacingForScale(0.85));
     expect(fullBleed!.mainAxisSpacing, fullBleed!.crossAxisSpacing);

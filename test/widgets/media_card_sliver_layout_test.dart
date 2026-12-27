@@ -86,7 +86,8 @@ void main() {
 
       final delegate = gridDelegateOf(tester);
       expect(delegate.crossAxisSpacing, 0);
-      expect(delegate.mainAxisSpacing, 0);
+      // Plezy+: rows stay apart by the gap below the captions.
+      expect(delegate.mainAxisSpacing, MediaGridGeometry.captionRowGap);
     });
 
     testWidgets('grids re-lay out live when the setting changes', (tester) async {
@@ -96,13 +97,13 @@ void main() {
       await tester.pump();
       var delegate = gridDelegateOf(tester);
       expect(delegate.crossAxisSpacing, GridSpacing.normal.gridGap);
-      expect(delegate.mainAxisSpacing, GridSpacing.normal.gridGap);
+      expect(delegate.mainAxisSpacing, GridSpacing.normal.gridGap + MediaGridGeometry.captionRowGap);
 
       await SettingsService.instance.write(SettingsService.gridSpacing, GridSpacing.spacious);
       await tester.pump();
       delegate = gridDelegateOf(tester);
       expect(delegate.crossAxisSpacing, GridSpacing.spacious.gridGap);
-      expect(delegate.mainAxisSpacing, GridSpacing.spacious.gridGap);
+      expect(delegate.mainAxisSpacing, GridSpacing.spacious.gridGap + MediaGridGeometry.captionRowGap);
     });
 
     testWidgets('square grids keep at least their base gutter; full-bleed is unaffected', (tester) async {

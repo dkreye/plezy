@@ -330,9 +330,9 @@ class TvSpotlightBackground extends StatelessWidget {
     // Kometa may have rewritten. The focused item's full record supplies the
     // attributed Rating[] list instead, as on the detail screen.
     final c = client;
-    if (c == null || !allowNetwork || !(media.isMovie || media.isShow || media.isEpisode)) {
-      return _buildMetadataLineWith(context, media, null);
-    }
+    if (!(media.isMovie || media.isShow || media.isEpisode)) return _buildMetadataLineWith(context, media, null);
+    // Offline there is no full record to wait for, so the listing has to do.
+    if (c == null || !allowNetwork) return _buildMetadataLineWith(context, media, mediaRatingsFor(media));
     // Jellyfin's rows already carry every score. The copies [_FullRatings]
     // keeps for the session would hide what the server has read since.
     if (media.backend == MediaBackend.jellyfin) {

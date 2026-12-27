@@ -52,7 +52,12 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     librarySectionTitle: librarySectionTitle,
   );
 
-  Future<_LibraryContentResult> _getPersonMedia(String personId, {int? start, int? size, AbortController? abort}) async {
+  Future<_LibraryContentResult> _getPersonMedia(
+    String personId, {
+    int? start,
+    int? size,
+    AbortController? abort,
+  }) async {
     final result = await _fetchPaginatedList('/library/people/$personId/media', start: start, size: size, abort: abort);
     if (result.totalSize > 0 || result.items.isNotEmpty) return result;
     // Plezy+: some servers answer the person's media empty for a managed or
@@ -332,10 +337,7 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     var thumb = person?['thumb']?.toString() ?? '';
     if (tagKey.isEmpty) {
       // .nfo person: borrow the identity of the namesake the agents matched.
-      final namesake = await _plezyNamesake(
-        name,
-        selfId: personId,
-      ).catchError((_) => (thumb: null, tagKey: null));
+      final namesake = await _plezyNamesake(name, selfId: personId).catchError((_) => (thumb: null, tagKey: null));
       tagKey = namesake.tagKey ?? '';
       if (thumb.isEmpty) thumb = namesake.thumb ?? '';
     }
@@ -350,7 +352,11 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     var personFound = false;
 
     Future<void> fromSearch() async {
-      final response = await _getWithFailover('/hubs/search', queryParameters: {'query': name, 'searchTypes': 'people', 'limit': 50}, abort: abort);
+      final response = await _getWithFailover(
+        '/hubs/search',
+        queryParameters: {'query': name, 'searchTypes': 'people', 'limit': 50},
+        abort: abort,
+      );
       final hubs = _getMediaContainer(response)?['Hub'];
       if (hubs is! List) return;
       for (final hub in hubs) {
@@ -458,7 +464,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     // Ids and photos from one full episode record per person, one request.
     final tags = <String, Map<String, dynamic>>{};
     final names = {for (final c in crew) c['tag'] as String};
-    final missing = {for (final name in names) if (firstEpisode[name] != null) firstEpisode[name]!};
+    final missing = {
+      for (final name in names)
+        if (firstEpisode[name] != null) firstEpisode[name]!,
+    };
     if (missing.isNotEmpty) {
       try {
         final full = await _getWithFailover('/library/metadata/${missing.join(',')}');
@@ -518,7 +527,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
         if (searched.thumb != null || searched.tagKey != null) return searched;
       }
       String? only(Iterable<Object?> values) {
-        final set = {for (final v in values) if (v != null && v.toString().isNotEmpty) v.toString()};
+        final set = {
+          for (final v in values)
+            if (v != null && v.toString().isNotEmpty) v.toString(),
+        };
         return set.length == 1 ? set.single : null;
       }
 
@@ -542,7 +554,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
         }
         final section =
             sectionId ??
-            matches.where((m) => m['id']?.toString() == selfId).map((m) => m['librarySectionID']?.toString()).firstOrNull;
+            matches
+                .where((m) => m['id']?.toString() == selfId)
+                .map((m) => m['librarySectionID']?.toString())
+                .firstOrNull;
         final keyed = matches.where((m) => key(m).isNotEmpty).toList();
         String? chosen;
         for (final candidates in [
@@ -557,7 +572,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
           }
         }
         if (chosen != null) {
-          final thumb = keyed.where((m) => key(m) == chosen).map(photo).firstWhere((t) => t.isNotEmpty, orElse: () => '');
+          final thumb = keyed
+              .where((m) => key(m) == chosen)
+              .map(photo)
+              .firstWhere((t) => t.isNotEmpty, orElse: () => '');
           return (thumb: thumb.isEmpty ? null : thumb, tagKey: chosen);
         }
         if (keyed.isNotEmpty) return (thumb: null, tagKey: null);
@@ -593,7 +611,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
   Future<MediaItem?> withNamesakePhotos(MediaItem item, {void Function(MediaItem item)? onUpdate}) async {
     final roles = item.roles ?? const <MediaRole>[];
     final crewRaw = item.raw?[plexCrewRawKey];
-    final crew = [for (final e in crewRaw is List ? crewRaw : const []) if (e is Map) Map<String, Object?>.from(e)];
+    final crew = [
+      for (final e in crewRaw is List ? crewRaw : const [])
+        if (e is Map) Map<String, Object?>.from(e),
+    ];
     // Only people from .nfo files: those the agents matched (with a plex.tv
     // id) but without a photo have no better photo to find.
     final nfoRaw = item.raw?[plexNfoPeopleRawKey];
@@ -602,7 +623,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     String nameOf(Object? tag) => tag?.toString().trim() ?? '';
     bool wanted(Object? tag, Object? thumb) =>
         missing(thumb) && nameOf(tag).isNotEmpty && (nfo == null || nfo.contains(nameOf(tag)));
-    final cast = {for (final r in roles) if (wanted(r.tag, r.thumbPath)) nameOf(r.tag)};
+    final cast = {
+      for (final r in roles)
+        if (wanted(r.tag, r.thumbPath)) nameOf(r.tag),
+    };
     // Writers and producers are not in the search index; only they need the listings.
     final listed = {
       for (final c in crew)
@@ -662,8 +686,10 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     final cacheKey = '$sectionId/$role';
     final cached = _plezyRoleLists[cacheKey];
     if (cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 30)) return cached.$2;
-    final future = _getWithFailover('/library/sections/$sectionId/$role', abort: abort)
-        .then((response) => flexibleMapList(_getMediaContainer(response)?['Directory']));
+    final future = _getWithFailover(
+      '/library/sections/$sectionId/$role',
+      abort: abort,
+    ).then((response) => flexibleMapList(_getMediaContainer(response)?['Directory']));
     _plezyRoleLists[cacheKey] = (DateTime.now(), future);
     future.catchError((_) {
       _plezyRoleLists.remove(cacheKey);
@@ -682,7 +708,9 @@ mixin _PlexCollectionMethods on _PlexClientInternals {
     if (tagKey is! String || tagKey.isEmpty) {
       // Plezy+: .nfo people carry no plex.tv id; borrow the namesake's.
       final name = (person?['tag'] ?? person?['title'])?.toString().trim() ?? '';
-      tagKey = name.isEmpty ? null : (await _plezyNamesake(name, selfId: personId).catchError((_) => (thumb: null, tagKey: null))).tagKey;
+      tagKey = name.isEmpty
+          ? null
+          : (await _plezyNamesake(name, selfId: personId).catchError((_) => (thumb: null, tagKey: null))).tagKey;
     }
     if (tagKey is! String || tagKey.isEmpty) return MediaPersonDetails.empty;
     // A plex.tv failure says nothing about this server's endpoints, so it

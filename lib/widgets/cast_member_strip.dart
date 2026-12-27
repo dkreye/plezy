@@ -194,7 +194,8 @@ class CastMemberStripState extends State<CastMemberStrip> {
       child: SizedBox(
         // Plezy+: one name line, and the text area sized to the real line
         // heights, instead of a fixed 66 that left an empty band below.
-        height: cardWidth + CastMemberStrip._innerPadding * 2 + _textAreaHeight(context, nameStyle, secondaryStyle) + 10,
+        height:
+            cardWidth + CastMemberStrip._innerPadding * 2 + _textAreaHeight(context, nameStyle, secondaryStyle) + 10,
         child: HorizontalScrollWithArrows(
           controller: _scrollController,
           builder: (scrollController) => ListView.builder(

@@ -115,7 +115,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 
 ## APK bauen
 
-Der Workflow startet bei jedem Push auf `plezy-plus`, oder von Hand unter *Actions → Plezy+ APK → Run workflow*. Zuerst laufen alle Unit-Tests; schlägt einer fehl, wird keine APK gebaut. Danach liegt im Lauf das Artefakt `plezy-plus-apk` (ZIP mit beiden APKs).
+Der Workflow startet bei jedem Push auf `plezy-plus`, oder von Hand unter *Actions → Plezy+ APK → Run workflow*. Zuerst laufen alle Unit-Tests; schlägt einer fehl, wird keine APK gebaut. Daneben prüft `analyze` Code und Formatierung wie das Original; ein Fehler dort färbt den Lauf rot, hält die APK aber nicht auf. Die „CI - Sanity Checks“ des Originals werden nicht mehr gebraucht. Danach liegt im Lauf das Artefakt `plezy-plus-apk` (ZIP mit beiden APKs).
 
 Signiert wird mit diesen Repository-Secrets (*Settings → Secrets and variables → Actions*):
 

@@ -80,10 +80,7 @@ mixin _JellyfinWatchStateMethods on _JellyfinClientInternals {
             queryParameters: query,
             body: {'Rating': rating.clamp(0, 10).toDouble()},
           )
-        : await _http.post(
-            paths.itemRating(item.id),
-            queryParameters: {...query, 'Likes': (rating >= 6.0).toString()},
-          );
+        : await _http.post(paths.itemRating(item.id), queryParameters: {...query, 'Likes': (rating >= 6.0).toString()});
     throwIfHttpError(response);
   }
 

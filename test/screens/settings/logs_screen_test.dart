@@ -514,7 +514,25 @@ void main() {
       TvDetectionService.setForceTVSync(false);
     });
 
-    testWidgets('ArrowRight from the app-bar back button reaches the action bar on TV', (tester) async {
+    testWidgets('TV draws no back arrow', (tester) async {
+      // Plezy+: the remote's Back key does its job.
+      await tester.pumpWidget(
+        TranslationProvider(
+          child: InputModeTracker(
+            child: MaterialApp(
+              initialRoute: '/logs',
+              routes: {'/': (_) => const Scaffold(), '/logs': (_) => const LogsScreen()},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppBarBackButton), findsNothing);
+    });
+
+    testWidgets('ArrowRight from the app-bar back button reaches the action bar', (tester) async {
+      TvDetectionService.setForceTVSync(false);
       // The back button only exists on a pushed route, which is how the
       // screen is always reached from Settings.
       await tester.pumpWidget(
@@ -553,6 +571,7 @@ void main() {
     testWidgets('Shift+ArrowRight from the app-bar back button is still consumed by the selection region', (
       tester,
     ) async {
+      TvDetectionService.setForceTVSync(false);
       await tester.pumpWidget(
         TranslationProvider(
           child: InputModeTracker(

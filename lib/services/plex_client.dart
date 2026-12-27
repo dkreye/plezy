@@ -4646,10 +4646,7 @@ class PlexClient
       final all = rowsByLibrary.expand((rows) => rows).toList();
       final own = all.where((c) => c.library.key == ownSection);
       for (final main in own) {
-        groups.add([
-          main,
-          ...all.where((c) => c.library.key != ownSection && titleOf(c.row) == titleOf(main.row)),
-        ]);
+        groups.add([main, ...all.where((c) => c.library.key != ownSection && titleOf(c.row) == titleOf(main.row))]);
       }
     }
 
@@ -4660,7 +4657,11 @@ class PlexClient
     final groupHubs = <({int size, int otherSize, String title, List<MediaHub> hubs})>[];
     final used = <String>{};
     for (final group in groups) {
-      group.replaceRange(1, group.length, group.skip(1).toList()..sort((a, b) => byName(a.library.title, b.library.title)));
+      group.replaceRange(
+        1,
+        group.length,
+        group.skip(1).toList()..sort((a, b) => byName(a.library.title, b.library.title)),
+      );
       final hubsOfGroup = <MediaHub>[];
       var groupSize = flexibleInt(group.first.row['childCount']) ?? 0;
       var otherSize = 0;
@@ -4716,7 +4717,12 @@ class PlexClient
         if (hub.items.isNotEmpty) hubsOfGroup.add(hub);
       }
       if (hubsOfGroup.isNotEmpty) {
-        groupHubs.add((size: groupSize, otherSize: otherSize, title: (group.first.row['title'] ?? '').toString(), hubs: hubsOfGroup));
+        groupHubs.add((
+          size: groupSize,
+          otherSize: otherSize,
+          title: (group.first.row['title'] ?? '').toString(),
+          hubs: hubsOfGroup,
+        ));
       }
     }
     // Smallest collection first; equal size: smaller namesakes in the other

@@ -748,14 +748,11 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
               else
                 ExcludeSemantics(
                   // Plezy+: overlong titles scroll on the focused TV card.
-                  child: MarqueeText(
-                    switch (item) {
-                      MediaPlaylist(:final title) => title,
-                      final MediaItem episode when _impliesShowTitle(episode) => episode.title ?? episode.displayTitle,
-                      _ => (item as MediaItem).displayTitle,
-                    },
-                    style: MediaCard._gridTitleStyle,
-                  ),
+                  child: MarqueeText(switch (item) {
+                    MediaPlaylist(:final title) => title,
+                    final MediaItem episode when _impliesShowTitle(episode) => episode.title ?? episode.displayTitle,
+                    _ => (item as MediaItem).displayTitle,
+                  }, style: MediaCard._gridTitleStyle),
                 ),
               if (item is MediaPlaylist)
                 _MediaCardHelpers.buildPlaylistMeta(context, item)

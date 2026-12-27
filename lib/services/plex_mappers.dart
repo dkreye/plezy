@@ -664,14 +664,17 @@ class PlexMetadataDto {
 
   /// Plezy+: Director/Writer/Producer tags with id and thumb, JSON-safe
   /// (`id`, `tag`, `thumb`, `job`). Filled by [PlexMetadataDto.fromJsonWithImages].
+  @JsonKey(includeFromJson: false, includeToJson: false)
   final List<Map<String, Object?>>? crew;
 
   /// Plezy+: names of cast and crew without a plex.tv person id (`tagKey`),
   /// i.e. read from local .nfo files. Null when the server sends no tagKey
   /// at all, so the two cannot be told apart.
+  @JsonKey(includeFromJson: false, includeToJson: false)
   final List<String>? nfoPeople;
 
   /// Plezy+: the theme music path (`theme`, else the parent's or the show's).
+  @JsonKey(includeFromJson: false, includeToJson: false)
   final String? plezyTheme;
   final String? tagline;
   final String? originalTitle;
@@ -789,10 +792,11 @@ class PlexMetadataDto {
     final dto = _fromJsonWithImages(json);
     final crew = _crewFromJson(json);
     final nfoPeople = _nfoPeopleFromJson(json);
-    final theme = [json['theme'], json['parentTheme'], json['grandparentTheme']]
-        .whereType<String>()
-        .where((t) => t.isNotEmpty)
-        .firstOrNull;
+    final theme = [
+      json['theme'],
+      json['parentTheme'],
+      json['grandparentTheme'],
+    ].whereType<String>().where((t) => t.isNotEmpty).firstOrNull;
     return crew == null && nfoPeople == null && theme == null
         ? dto
         : dto.copyWith(crew: crew, nfoPeople: nfoPeople, plezyTheme: theme);

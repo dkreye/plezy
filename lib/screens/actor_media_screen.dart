@@ -298,7 +298,9 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
   /// split is unknown. Both grids share the screen's focus index space.
   List<Widget> _buildFilmographySlivers(BuildContext context) {
     final client = _mediaClientOrNull;
-    final castCount = client is PersonRoleSplitClient ? (client as PersonRoleSplitClient).personCastCount(widget.personId) : null;
+    final castCount = client is PersonRoleSplitClient
+        ? (client as PersonRoleSplitClient).personCastCount(widget.personId)
+        : null;
     if (castCount == null || castCount > totalSize) {
       return [
         buildSparseFocusableGrid(
@@ -314,10 +316,9 @@ class _ActorMediaScreenState extends BaseMediaListDetailScreen<ActorMediaScreen>
     // row headers (icon 20, text 18, both scaled).
     final isTv = PlatformDetector.isTV();
     final scale = isTv ? TvLayoutConstants.scaleForSize(MediaQuery.sizeOf(context)) : 1.0;
-    final titleStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
-      fontWeight: isTv ? FontWeight.w800 : null,
-      fontSize: isTv ? 18 * scale : null,
-    );
+    final titleStyle = Theme.of(
+      context,
+    ).textTheme.titleLarge?.copyWith(fontWeight: isTv ? FontWeight.w800 : null, fontSize: isTv ? 18 * scale : null);
     Widget title(String text, IconData icon) => SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),

@@ -81,13 +81,13 @@ class MediaVersion {
   }
 
   /// Display label with detailed information: "1080p H.264 MKV (8.5 Mbps)".
-  /// When [name] is set, it prefixes the technical label so a user can tell
-  /// "Director's Cut · 1080p H.264 MKV" apart from "Theatrical Cut · 1080p
-  /// H.264 MKV" when the underlying tech specs collide.
-  String get displayLabel {
-    // Plezy+: a version name (e.g. from the file name) says more than the
-    // technical details, so it stands alone.
-    if (name != null && name!.isNotEmpty) return name!;
+  ///
+  /// Plezy+: a version name (e.g. from the file name) says more than the
+  /// technical details, so it stands alone.
+  String get displayLabel => name != null && name!.isNotEmpty ? name! : technicalLabel ?? t.common.unknown;
+
+  /// The technical details alone, whatever [name] says. Null when there are none.
+  String? get technicalLabel {
     final parts = <String>[];
 
     if (videoResolution != null && videoResolution!.isNotEmpty) {
@@ -104,15 +104,15 @@ class MediaVersion {
       parts.add(container!.toUpperCase());
     }
 
+    final hasBitrate = bitrate != null && bitrate! > 0;
+    if (parts.isEmpty && !hasBitrate) return null;
+
     String label = parts.isNotEmpty ? parts.join(' ') : t.common.unknown;
 
-    if (bitrate != null && bitrate! > 0) {
+    if (hasBitrate) {
       label += ' (${ByteFormatter.formatBitrate(bitrate!)})';
     }
 
-    if (name != null && name!.isNotEmpty) {
-      return parts.isEmpty && (bitrate == null || bitrate! <= 0) ? name! : '$name · $label';
-    }
     return label;
   }
 

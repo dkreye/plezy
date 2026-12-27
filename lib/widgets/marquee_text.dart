@@ -34,6 +34,7 @@ class MarqueeText extends StatefulWidget {
 class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(vsync: this);
   int _run = 0;
+  Timer? _pauseTimer;
   double _overflow = 0;
   bool _active = false;
 
@@ -46,29 +47,38 @@ class _MarqueeTextState extends State<MarqueeText> with SingleTickerProviderStat
   @override
   void dispose() {
     _run++;
+    _pauseTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   void _stop() {
     _run++;
+    _pauseTimer?.cancel();
     _active = false;
     _controller.stop();
     _controller.value = 0;
   }
 
+  /// Never completes once stopped, which ends the loop waiting on it.
+  Future<void> _pause(Duration duration) {
+    final done = Completer<void>();
+    _pauseTimer = Timer(duration, done.complete);
+    return done.future;
+  }
+
   Future<void> _loop(int run) async {
     bool alive() => mounted && run == _run;
     final travel = Duration(milliseconds: (_overflow / widget.speed * 1000).round().clamp(300, 60000));
-    await Future<void>.delayed(widget.startDelay);
+    await _pause(widget.startDelay);
     while (alive()) {
       await _controller.animateTo(1, duration: travel, curve: Curves.easeInOut).orCancel.catchError((_) {});
       if (!alive()) return;
-      await Future<void>.delayed(widget.endPause);
+      await _pause(widget.endPause);
       if (!alive()) return;
       await _controller.animateTo(0, duration: travel, curve: Curves.easeInOut).orCancel.catchError((_) {});
       if (!alive()) return;
-      await Future<void>.delayed(widget.endPause);
+      await _pause(widget.endPause);
     }
   }
 

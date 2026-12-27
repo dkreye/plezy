@@ -131,7 +131,9 @@ void main() {
         'DELETE /UserItems/item-1/Rating?userId=user-1',
       ]);
       expect(embyRequests.requests.every((request) => request.body.isEmpty), isTrue);
-      expect(jellyfinRequests.requests.map((request) => request.body).where((body) => body.isNotEmpty), ['{"Rating":7.0}']);
+      expect(jellyfinRequests.requests.map((request) => request.body).where((body) => body.isNotEmpty), [
+        '{"Rating":7.0}',
+      ]);
     });
 
     test('both dialects read Continue Watching from the dedicated resume route', () async {

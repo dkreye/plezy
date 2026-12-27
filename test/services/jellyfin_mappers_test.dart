@@ -161,7 +161,11 @@ void main() {
       )!;
 
       expect(item.userRating, 8.0);
-      expect(item.ratings?.map((r) => (r.source, r.value)), [('nfo', 9.0), ('rottenTomatoesCritic', 8.7), ('imdb', 7.7)]);
+      expect(item.ratings?.map((r) => (r.source, r.value)), [
+        ('nfo', 9.0),
+        ('rottenTomatoesCritic', 8.7),
+        ('imdb', 7.7),
+      ]);
     });
 
     test('keeps the server scores beside a lone NFO rating', () {

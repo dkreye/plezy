@@ -1270,7 +1270,7 @@ void main() {
     // the episode's IMDb score.
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
-    expect(announced(), contains('TMDB 77%, IMDb 7.8'));
+    expect(announced(), contains('IMDb 7.8, TMDB 77%'));
     expect(
       find.descendant(of: find.byKey(const ValueKey('tv_detail_information_semantics')), matching: find.text('7.8')),
       findsOneWidget,
@@ -2074,12 +2074,14 @@ void main() {
       expect(find.text(t.messages.mediaUnavailable), findsOneWidget);
     });
 
-    testWidgets('shows directors when they are the only additional info', (tester) async {
+    testWidgets('has no info rows for studio and directors', (tester) async {
+      // Plezy+: the crew row names the directors, and the studio is dropped.
       final movie = testMediaItem(
-        id: 'director_only',
+        id: 'studio_and_director',
         backend: MediaBackend.plex,
         kind: MediaKind.movie,
-        title: 'Director-only metadata',
+        title: 'Studio and director metadata',
+        studio: 'Example Studio',
         directors: ['Jane Director'],
         serverId: 'server_1',
         serverName: 'Server',
@@ -2088,26 +2090,7 @@ void main() {
 
       await pumpPhoneDetail(tester, client, movie);
 
-      expect(find.text('Director'), findsOneWidget);
-      expect(find.text('Jane Director'), findsOneWidget);
-    });
-
-    testWidgets('omits the director row for an empty list', (tester) async {
-      final movie = testMediaItem(
-        id: 'no_directors',
-        backend: MediaBackend.plex,
-        kind: MediaKind.movie,
-        title: 'No directors',
-        studio: 'Example Studio',
-        directors: const [],
-        serverId: 'server_1',
-        serverName: 'Server',
-      );
-      final client = _FakeMediaServerClient(show: movie, childrenByParent: const {});
-
-      await pumpPhoneDetail(tester, client, movie);
-
-      expect(find.text('Example Studio'), findsOneWidget);
+      expect(find.text('Example Studio'), findsNothing);
       expect(find.text('Director'), findsNothing);
     });
 

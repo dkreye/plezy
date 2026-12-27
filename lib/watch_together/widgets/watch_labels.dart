@@ -128,11 +128,9 @@ String watchCopyDetails(WatchCopy copy) {
 /// after the movie. Null without a version or when nothing else is left.
 String? watchVersionLabel(MediaItem? item, MediaVersion? version) {
   if (version == null) return null;
-  final label = version.displayLabel;
   final name = version.name;
-  if (name == null || name.isEmpty || !_restatesTitle(name, item)) return label;
-  final prefix = '$name · ';
-  return label.startsWith(prefix) ? label.substring(prefix.length) : null;
+  if (name == null || name.isEmpty || !_restatesTitle(name, item)) return version.displayLabel;
+  return version.technicalLabel;
 }
 
 bool _restatesTitle(String name, MediaItem? item) {

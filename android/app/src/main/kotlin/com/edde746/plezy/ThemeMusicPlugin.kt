@@ -16,7 +16,9 @@ import io.flutter.plugin.common.MethodChannel
  * playback, so it never contends with them. One theme at a time; `stop`
  * fades it out.
  */
-class ThemeMusicPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+class ThemeMusicPlugin :
+  FlutterPlugin,
+  MethodChannel.MethodCallHandler {
   private var channel: MethodChannel? = null
   private var player: MediaPlayer? = null
   private var volume = 0.3f
@@ -61,7 +63,7 @@ class ThemeMusicPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         AudioAttributes.Builder()
           .setUsage(AudioAttributes.USAGE_MEDIA)
           .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-          .build(),
+          .build()
       )
       mp.setDataSource(url)
       mp.setVolume(volume, volume)
@@ -81,7 +83,11 @@ class ThemeMusicPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
   private fun stop(fadeMs: Int) {
     val mp = player ?: return
-    val playing = try { mp.isPlaying } catch (_: IllegalStateException) { false }
+    val playing = try {
+      mp.isPlaying
+    } catch (_: IllegalStateException) {
+      false
+    }
     if (fadeMs <= 0 || !playing) {
       release(mp)
       return
@@ -94,7 +100,12 @@ class ThemeMusicPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         if (player !== mp) return
         step++
         val v = volume * (1f - step.toFloat() / steps)
-        try { mp.setVolume(v, v) } catch (_: IllegalStateException) { release(mp); return }
+        try {
+          mp.setVolume(v, v)
+        } catch (_: IllegalStateException) {
+          release(mp)
+          return
+        }
         if (step < steps) handler.postDelayed(this, stepMs) else release(mp)
       }
     }
@@ -104,7 +115,10 @@ class ThemeMusicPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
   private fun release(mp: MediaPlayer?) {
     if (mp == null) return
     if (player === mp) player = null
-    try { mp.release() } catch (_: Exception) {}
+    try {
+      mp.release()
+    } catch (_: Exception) {
+    }
   }
 
   private companion object {

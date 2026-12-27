@@ -1523,7 +1523,9 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                             ),
 
                             // Metadata as dot-separated text with content type
-                            if (heroItem.year != null || heroItem.contentRating != null || (heroItem.userRating ?? 0) > 0) ...[
+                            if (heroItem.year != null ||
+                                heroItem.contentRating != null ||
+                                (heroItem.userRating ?? 0) > 0) ...[
                               const SizedBox(height: 16),
                               Text.rich(
                                 TextSpan(
@@ -1540,15 +1542,15 @@ class _DiscoverScreenState extends State<DiscoverScreen>
                                       if ((heroItem.userRating ?? 0) > 0)
                                         TextSpan(
                                           children: [
-                                            const TextSpan(text: '★ ', style: TextStyle(color: Colors.amber)),
+                                            const TextSpan(
+                                              text: '★ ',
+                                              style: TextStyle(color: Colors.amber),
+                                            ),
                                             TextSpan(text: formatRating(heroItem.userRating!)),
                                           ],
                                         ),
                                       if (heroItem.editionTitle != null) TextSpan(text: heroItem.editionTitle),
-                                    ].indexed) ...[
-                                      if (i > 0) const TextSpan(text: ' • '),
-                                      part,
-                                    ],
+                                    ].indexed) ...[if (i > 0) const TextSpan(text: ' • '), part],
                                   ],
                                 ),
                                 style: TextStyle(

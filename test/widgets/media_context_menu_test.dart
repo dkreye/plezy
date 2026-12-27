@@ -425,6 +425,9 @@ void main() {
       );
 
       await _openMenu(tester, menuKey);
+      // Plezy+'s longer menu reaches past the test window.
+      await tester.ensureVisible(find.text(t.common.addTo));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(t.common.addTo));
       await tester.pumpAndSettle();
 

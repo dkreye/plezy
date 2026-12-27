@@ -541,9 +541,9 @@ void main() {
       expect(versions[1].id, 'src-directors');
       expect(versions[0].parts.single.streamPath, 'src-theatrical');
       expect(versions[1].parts.single.streamPath, 'src-directors');
-      // displayLabel prefixes the name for disambiguation.
-      expect(versions[0].displayLabel, contains('Theatrical Cut'));
-      expect(versions[0].displayLabel, contains('1080'));
+      // Plezy+: the name stands alone, the technical details stay available.
+      expect(versions[0].displayLabel, 'Theatrical Cut');
+      expect(versions[0].technicalLabel, contains('1080'));
     });
 
     test("gives each version its source's own length, so a Watch Together room can share it", () {

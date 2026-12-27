@@ -41,6 +41,28 @@ bool _gridCellOnScreen(BuildContext gridContext, SliverGridDelegate delegate, in
       cell.trailingScrollOffset > constraints.scrollOffset;
 }
 
+/// Plezy+: [base]'s layout, laid out anew when [itemCount] changes.
+///
+/// A [SliverGrid] skips that layout unless its last item was realized, so
+/// items appended further below left the scroll extent at its old value until
+/// the next scroll, and paging that measures the extent kept fetching.
+class _CountedGridDelegate extends SliverGridDelegateWithMaxCrossAxisExtent {
+  _CountedGridDelegate(SliverGridDelegateWithMaxCrossAxisExtent base, this.itemCount)
+    : super(
+        maxCrossAxisExtent: base.maxCrossAxisExtent,
+        mainAxisExtent: base.mainAxisExtent,
+        mainAxisSpacing: base.mainAxisSpacing,
+        crossAxisSpacing: base.crossAxisSpacing,
+        childAspectRatio: base.childAspectRatio,
+      );
+
+  final int itemCount;
+
+  @override
+  bool shouldRelayout(SliverGridDelegateWithMaxCrossAxisExtent oldDelegate) =>
+      oldDelegate is! _CountedGridDelegate || oldDelegate.itemCount != itemCount || super.shouldRelayout(oldDelegate);
+}
+
 typedef MediaCardSliverItemBuilder = Widget Function(BuildContext context, MediaCardSliverPosition position);
 
 /// Shared list/grid sliver switch for media-card surfaces.
@@ -131,7 +153,7 @@ class MediaCardSliverLayout extends StatelessWidget {
             return SliverGrid.builder(
               addAutomaticKeepAlives: false,
               addSemanticIndexes: false,
-              gridDelegate: geometry.delegate,
+              gridDelegate: _CountedGridDelegate(geometry.delegate, itemCount),
               itemCount: itemCount,
               findChildIndexCallback: findChildIndexCallback,
               itemBuilder: (context, index) => _buildChild(

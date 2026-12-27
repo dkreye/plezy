@@ -3807,10 +3807,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
                               ],
 
                               // Plezy+: editions ahead of the cast, as on TV.
-                              if (_editionsFirst) ...[
-                                _buildRelatedHubSection(0),
-                                SizedBox(height: isTv ? 28 : 8),
-                              ],
+                              if (_editionsFirst) ...[_buildRelatedHubSection(0), SizedBox(height: isTv ? 28 : 8)],
 
                               // Cast
                               if (metadata.roles != null && metadata.roles!.isNotEmpty) ...[

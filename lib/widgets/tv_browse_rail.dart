@@ -1722,7 +1722,12 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
             ),
           SliverPadding(
             key: centerSliverKey,
-            padding: .fromLTRB(metrics.railEdgePadding, 2 * scale, metrics.railEdgePadding, metrics.bottomPadding * scale),
+            padding: .fromLTRB(
+              metrics.railEdgePadding,
+              2 * scale,
+              metrics.railEdgePadding,
+              metrics.bottomPadding * scale,
+            ),
             sliver: SliverFixedExtentList(
               // A fixed extent keeps all sliver offset and child-index math O(1).
               itemExtent: TvBrowseRailLayout.itemExtentForIndex(index: 0, metrics: metrics),
@@ -2044,11 +2049,7 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
                 characterName,
                 maxLines: 1,
                 overflow: .ellipsis,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens(context).textMuted,
-                  fontSize: 11,
-                  height: 1.1,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: tokens(context).textMuted, fontSize: 11, height: 1.1),
               ),
             ],
           ],

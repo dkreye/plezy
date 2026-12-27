@@ -33,10 +33,10 @@ void main() {
         ],
       }, serverId: ServerId(_serverId));
 
-      // The headline scalar leads; the array's TMDB entry repeats it and is
-      // deduped; IMDb — the score issue #1755 asked for — survives.
-      expect(item.ratings?.map((rating) => rating.source).toList(), ['tmdb', 'imdb', 'rottenTomatoesAudience']);
-      expect(item.ratings?.map((rating) => rating.value).toList(), [8.3, 8.3, 9.6]);
+      // Plezy+: the array alone, in the server's order; IMDb — the score issue
+      // #1755 asked for — is part of it.
+      expect(item.ratings?.map((rating) => rating.source).toList(), ['imdb', 'rottenTomatoesAudience', 'tmdb']);
+      expect(item.ratings?.map((rating) => rating.value).toList(), [8.3, 9.6, 8.3]);
     });
 
     test('listing response carries only the scalar the server chose', () {

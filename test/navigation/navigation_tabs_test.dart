@@ -67,9 +67,9 @@ void main() {
       final with_ = NavigationTab.getVisibleTabs(isOffline: false, hasExplore: true, hasLiveTv: true);
       final ids = with_.map((tab) => tab.id).toList();
       expect(ids, contains(NavigationTabId.explore));
-      // Explore sits after Live TV, directly before Search.
+      // Explore sits after Live TV; Plezy+ has Search directly after Home.
       expect(ids.indexOf(NavigationTabId.explore), ids.indexOf(NavigationTabId.liveTv) + 1);
-      expect(ids.indexOf(NavigationTabId.explore), ids.indexOf(NavigationTabId.search) - 1);
+      expect(ids.indexOf(NavigationTabId.search), ids.indexOf(NavigationTabId.discover) + 1);
     });
 
     test('Explore is online-only', () {

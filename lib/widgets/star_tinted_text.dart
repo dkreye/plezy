@@ -8,7 +8,11 @@ InlineSpan starTintedSpan(String text) {
   return TextSpan(
     children: [
       for (var i = 0; i < pieces.length; i++) ...[
-        if (i > 0) const TextSpan(text: '★', style: TextStyle(color: Colors.amber)),
+        if (i > 0)
+          const TextSpan(
+            text: '★',
+            style: TextStyle(color: Colors.amber),
+          ),
         if (pieces[i].isNotEmpty) TextSpan(text: pieces[i]),
       ],
     ],
