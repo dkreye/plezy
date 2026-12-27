@@ -1529,7 +1529,14 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
       ]);
       for (final items in results) {
         for (final item in items) {
-          deduplicated.putIfAbsent(item.id, () => item);
+          final known = deduplicated[item.id];
+          if (known == null) {
+            deduplicated[item.id] = item;
+          } else if (known.kind == MediaKind.collection) {
+            // Plezy+: found through several libraries, so opening it must not
+            // show the items of the first one only.
+            deduplicated[item.id] = known.copyWith(libraryId: null, libraryTitle: null);
+          }
         }
       }
     }
@@ -1625,7 +1632,24 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
           }, abort: abort)
         : Future<List<Map<String, dynamic>>>.value(const []);
 
-    final results = await Future.wait([...itemFutures, artistsFuture]);
+    // Plezy+: collections live outside the libraries, and Jellyfin answers this
+    // query with those holding a title of the library. Emby ignores the library
+    // and would bring up collections of hidden ones.
+    final collectionsFuture = dialect == MediaBrowserDialect.jellyfin && library.kind != MediaKind.artist
+        ? _safeFetchItemsArray('/Items', {
+            'userId': connection.userId,
+            'SearchTerm': query,
+            'Recursive': 'true',
+            'Limit': limit.toString(),
+            'IncludeItemTypes': 'BoxSet',
+            'ParentId': library.id,
+            'Fields': _browseFields,
+            'EnableTotalRecordCount': 'false',
+            ...jellyfinImageQueryParameters,
+          }, abort: abort)
+        : Future<List<Map<String, dynamic>>>.value(const []);
+
+    final results = await Future.wait([...itemFutures, artistsFuture, collectionsFuture]);
     abort?.throwIfAborted();
     return [
       for (final item in _mapItems([for (final result in results) ...result]))

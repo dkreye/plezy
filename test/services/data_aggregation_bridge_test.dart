@@ -1007,10 +1007,14 @@ void main() {
       // Jellyfin search is always library-scoped: each visible library gets
       // its own /Items request with the full candidate budget, and a video
       // library issues no /Artists leg.
-      final jfItemsRequest = jellyfinRequests.singleWhere((url) => url.path == '/Items');
-      expect(jfItemsRequest.queryParameters['Limit'], '100');
-      expect(jfItemsRequest.queryParameters['SearchTerm'], 'Spider Man');
-      expect(jfItemsRequest.queryParameters['ParentId'], 'shows');
+      // Plezy+: a second one asks for the collections of the library.
+      final jfItemsRequests = jellyfinRequests.where((url) => url.path == '/Items').toList();
+      expect(jfItemsRequests.map((url) => url.queryParameters['IncludeItemTypes']), ['Series,Episode', 'BoxSet']);
+      for (final request in jfItemsRequests) {
+        expect(request.queryParameters['Limit'], '100');
+        expect(request.queryParameters['SearchTerm'], 'Spider Man');
+        expect(request.queryParameters['ParentId'], 'shows');
+      }
       expect(jellyfinRequests.where((url) => url.path == '/Artists'), isEmpty);
     });
 
