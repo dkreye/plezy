@@ -825,6 +825,18 @@ void main() {
       expect(result.track.id, 'no');
     });
 
+    test('Jellyfin naming no subtitle beside its audio default means off, not the first track', () {
+      // Plezy+: a guess would be reported back and remembered as a choice.
+      final info = _info(defaultAudioStreamIndex: 1, subs: [_plexSub(10, language: 'fre')]);
+      final result = _svc(
+        metadata: _meta(backend: MediaBackend.jellyfin),
+        info: info,
+        profile: _jellyfinProfile(defaultSubtitleLanguage: 'ger', subtitleMode: SubtitlePlaybackMode.smart),
+      ).selectSubtitleTrack([_sub('1', lang: 'fre')], null, _audio('A', lang: 'eng'))!;
+      expect(result.priority, TrackSelectionPriority.serverSelected);
+      expect(result.track.id, 'no');
+    });
+
     test('Jellyfin SubtitleMode.None forces subtitles off', () {
       final tracks = [_sub('1', lang: 'eng', isDefault: true)];
       final result = _svc(

@@ -110,7 +110,7 @@ String _buildMediaMetadataLine(MediaItem item, {CatalogItem? catalogItem, bool c
       return own != null && own > 0 ? '${formatRating(own)}★' : null;
     }
     if (item.rating case final rating?) {
-      final votes = compact ? null : catalogItem?.votes;
+      final votes = compact ? null : catalogItem.votes;
       final voteSuffix = votes != null && votes > 0 ? ' (${_formatCompactCatalogNumber(votes)})' : '';
       return '${formatRating(rating)}★$voteSuffix';
     }

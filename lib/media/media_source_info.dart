@@ -191,6 +191,9 @@ class MediaSubtitleTrack with _TrackLabelMixin {
   final bool external;
   final bool usesExternalDelivery;
 
+  /// Plezy+: the file's own default flag, which [selected] does not tell.
+  final bool isDefault;
+
   MediaSubtitleTrack({
     required this.id,
     this.index,
@@ -204,6 +207,7 @@ class MediaSubtitleTrack with _TrackLabelMixin {
     this.key,
     this.external = false,
     this.usesExternalDelivery = false,
+    this.isDefault = false,
   });
 
   TrackLabel get label {
@@ -255,6 +259,7 @@ class MediaSubtitleTrack with _TrackLabelMixin {
       key: dropSidecarIdentity ? null : key,
       external: external,
       usesExternalDelivery: dropSidecarIdentity ? false : usesExternalDelivery,
+      isDefault: isDefault,
     );
   }
 }

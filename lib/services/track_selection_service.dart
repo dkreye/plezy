@@ -1120,7 +1120,14 @@ class TrackSelectionService {
         }
       } else if (metadata.backend.usesMediaBrowserApi) {
         final defaultStreamIndex = info.defaultSubtitleStreamIndex;
-        if (defaultStreamIndex == -1) {
+        // Plezy+: Jellyfin names no subtitle where its rule finds none. With an
+        // audio default present it did decide, so that means off; a guess here
+        // would come back to the server as the viewer's own choice.
+        final serverChoseNone =
+            defaultStreamIndex == null &&
+            metadata.backend == MediaBackend.jellyfin &&
+            info.defaultAudioStreamIndex != null;
+        if (defaultStreamIndex == -1 || serverChoseNone) {
           return TrackSelectionResult(SubtitleTrack.off, TrackSelectionPriority.serverSelected);
         }
 

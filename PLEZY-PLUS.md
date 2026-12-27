@@ -80,6 +80,11 @@ Der Branch besteht aus drei Commits auf der Basis:
 ### Extras
 - Trailer & Extras zeigen die mit dem Film abgelegten Extras (mit Dateipfad) zuerst, danach die Online-Extras von Plex.
 
+### Audio und Untertitel
+- Wird das Audio während der Wiedergabe umgestellt, folgen die Untertitel der Kontoregel „Bei fremdsprachigem Audio anzeigen“: fremde Sprache volle Untertitel, eigene Sprache nur erzwungene. Selbst gewählte Untertitel bleiben. Bei allen anderen Regeln ändert sich nichts.
+- Nennt ein Jellyfin-Server keine Untertitel, bleiben sie aus; Plezy wählt dann nicht ersatzweise irgendeine Spur.
+- Mit Jellyfin+ gilt eine geänderte Spur für die ganze Serie, und gemerkt wird nur, was von der automatischen Wahl abweicht.
+
 ### Edition
 - In allen Infozeilen ganz am Ende, nach den Bewertungen (TV-Detailzeile, Detail-Kopf auf Handy/Desktop). Bei Platzmangel wird sie zuletzt ausgeblendet.
 - Im schmalen Detail-Kopf (Handy hochkant) bekommt die Edition eine eigene Zeile unter der Bewertungszeile, sobald sie in der Infozeile eine andere Angabe verdrängen würde. Jahr, Altersfreigabe, Laufzeit und eigene Bewertung bleiben so stehen.
