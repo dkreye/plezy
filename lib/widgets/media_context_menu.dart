@@ -674,7 +674,7 @@ class MediaContextMenuState extends State<MediaContextMenu> {
       if (menu.isAdmin &&
           menu.itemServerOnline &&
           menu.mediaClient is ItemMetadataRefreshClient &&
-          (isMovieOrShow || mediaKind == MediaKind.season || mediaKind == MediaKind.episode))
+          (isVideoKind || mediaKind == MediaKind.clip))
         _MenuAction(value: 'refresh_metadata', icon: Symbols.refresh_rounded, label: t.libraries.refreshMetadata),
       // Remove from Collection (only when viewing items within a collection).
       // Every backend implements `removeFromCollection`.

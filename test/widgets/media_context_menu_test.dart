@@ -873,6 +873,42 @@ void main() {
     }
   });
 
+  group('MediaContextMenu refresh metadata', () {
+    for (final isAdministrator in [true, false]) {
+      testWidgets('home video, ${isAdministrator ? 'admin' : 'no admin'}', (tester) async {
+        final refreshed = <String>[];
+        final menuKey = await _pumpJellyfinItemMenu(
+          tester,
+          isAdministrator: isAdministrator,
+          item: testMediaItem(
+            id: 'video-1',
+            backend: MediaBackend.jellyfin,
+            kind: MediaKind.clip,
+            title: 'Choreo',
+            serverId: 'srv-1',
+          ),
+          handler: (request) async {
+            if (request.url.path.endsWith('/Refresh')) {
+              refreshed.add(request.url.path);
+              return http.Response('', 204);
+            }
+            return _canDeleteResponse('video-1', true);
+          },
+        );
+
+        await _openMenu(tester, menuKey);
+        final action = find.text(t.libraries.refreshMetadata);
+        if (!isAdministrator) {
+          expect(action, findsNothing);
+          return;
+        }
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+        expect(refreshed, ['/Items/video-1/Refresh']);
+      });
+    }
+  });
+
   group('MediaContextMenu quick tag', () {
     testWidgets('shows Quick Tag for an admin on a movie and applies a suggestion', (tester) async {
       String? postedBody;

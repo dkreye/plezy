@@ -653,6 +653,8 @@ sealed class MediaItem with _$MediaItem {
       _ when isNearSquare => <String?>[backgroundSquarePath, ...own, ...inherited],
       _ => <String?>[...own, ...inherited, backgroundSquarePath],
     };
+    // Plezy+: a home video has a frame of itself, but hardly ever a backdrop.
+    if (kind == MediaKind.clip) preferred.add(thumbPath);
 
     final candidates = <String>[];
     for (final path in preferred) {

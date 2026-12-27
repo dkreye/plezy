@@ -1100,7 +1100,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   bool _hasLoadedTvDetailSupplementalSections(MediaItem metadata) {
-    if (widget.isOffline || (!metadata.isMovie && !metadata.isShow)) return true;
+    final isClip = metadata.kind == MediaKind.clip;
+    if (widget.isOffline || (!metadata.isMovie && !metadata.isShow && !isClip)) return true;
     return _hasLoadedExtras && _hasLoadedRelatedHubs;
   }
 
@@ -2397,6 +2398,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     required Future<T> Function(MediaServerClient client) fetch,
     required void Function(T result) apply,
     required void Function() markLoaded,
+    bool forClips = false,
   }) async {
     if (!_canUseDetail) return;
     void markLoadedIfLive() {
@@ -2404,7 +2406,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
       setStateIfMounted(markLoaded);
     }
 
-    if (!_metadata.isMovie && !_metadata.isShow) {
+    // Plezy+: a home video can have extras, too.
+    if (!_metadata.isMovie && !_metadata.isShow && !(forClips && _metadata.kind == MediaKind.clip)) {
       markLoadedIfLive();
       return;
     }
@@ -2451,6 +2454,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
             .toList();
       },
       markLoaded: () => _hasLoadedExtras = true,
+      forClips: true,
     );
   }
 
@@ -3979,7 +3983,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     final spotlightTop = (size.height * 0.08).clamp(56.0 * detailScale, 110.0 * detailScale).toDouble();
     final rawRailHeight = _estimateTvDetailRailHeight(size, detailHubs);
     if (!_tvDetailRevealed && _isTvDetailReadyToReveal(metadata)) {
-      _scheduleTvDetailReveal(rawRailHeight, focusPrimaryAction: metadata.isMovie);
+      _scheduleTvDetailReveal(rawRailHeight, focusPrimaryAction: metadata.isMovie || metadata.kind == MediaKind.clip);
     }
     final stableRailHeight = _tvDetailStableRailHeight;
     final railHeight = stableRailHeight == null || rawRailHeight > stableRailHeight ? rawRailHeight : stableRailHeight;
@@ -4777,7 +4781,8 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   }
 
   Future<bool> _handleTvDetailRailItemActivated(MediaHub hub, MediaItem item) async {
-    if (_isTvDetailEpisodeHub(hub) && item.isEpisode) {
+    // Extras just play, whichever server they come from.
+    if ((_isTvDetailEpisodeHub(hub) && item.isEpisode) || hub.id == _tvDetailExtrasHubId) {
       await navigateToVideoPlayerWithRefresh(
         context,
         metadata: item,

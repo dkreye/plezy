@@ -265,6 +265,34 @@ void main() {
     expect(tester.widget<AnimatedOpacity>(revealGate).opacity, 1);
   });
 
+  testWidgets('TV detail shows the plot of a home video and its frame, with Play focused', (tester) async {
+    await SettingsService.getInstance();
+    final video = testMediaItem(
+      id: 'video_1',
+      backend: MediaBackend.jellyfin,
+      kind: MediaKind.clip,
+      title: 'Choreo',
+      summary: 'Fan-Choreografie',
+      thumbPath: '/frame.jpg',
+    );
+    expect(video.heroArtCandidates(containerAspectRatio: 16 / 9), ['/frame.jpg']);
+
+    await tester.pumpWidget(
+      TranslationProvider(
+        child: MaterialApp(
+          theme: monoTheme(MonoPalette.dark),
+          home: withProfileNavigationScope(child: MediaDetailScreen(metadata: video)),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.text('Choreo'), findsWidgets);
+    expect(find.textContaining('Fan-Choreografie'), findsWidgets);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, contains('play'));
+  });
+
   testWidgets('TV detail metadata line shows every rating source the item carries', (tester) async {
     await SettingsService.getInstance();
     tester.view.physicalSize = const Size(1280, 720);
@@ -2503,6 +2531,25 @@ void main() {
       expect(tester.stateList(find.byType(HubSection)), contains(state));
     });
 
+    testWidgets('a home video shows its extras', (tester) async {
+      final video = testMediaItem(
+        id: 'video_1',
+        backend: MediaBackend.jellyfin,
+        kind: MediaKind.clip,
+        title: 'Choreo',
+        summary: 'Fan-Choreografie',
+        serverId: 'server_1',
+      );
+      final client = _FakeMediaServerClient(show: video, childrenByParent: const {})
+        ..extras = [video.copyWith(id: 'extra_1', title: 'Aufbau')];
+      await pumpPhoneDetail(tester, client, video);
+      await tester.pump();
+
+      expect(find.textContaining('Fan-Choreografie'), findsWidgets);
+      expect(find.text(t.discover.extras), findsOneWidget);
+      expect(find.text('Aufbau'), findsOneWidget);
+    });
+
     testWidgets('phone detail focuses requested season tab', (tester) async {
       final show = buildShow();
       final season1 = buildSeason(show, 1);
@@ -3599,6 +3646,11 @@ class _FakeMediaServerClient implements MediaServerClient {
 
   @override
   Future<List<MediaHub>> fetchRelatedHubs(String id, {int count = 10}) async => relatedHubs;
+
+  List<MediaItem> extras = const [];
+
+  @override
+  Future<List<MediaItem>> fetchExtras(String id) async => extras;
 
   @override
   String thumbnailUrl(String? path, {int? width, int? height, bool cover = true}) {
