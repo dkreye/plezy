@@ -376,6 +376,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
   List<MediaItem>? _extras;
   List<MediaHub> _relatedHubs = [];
   List<GlobalKey<HubSectionState>> _relatedHubKeys = [];
+  StreamSubscription<List<MediaHub>>? _relatedHubsUpdates;
   bool _hasLoadedExtras = false;
   bool _hasLoadedRelatedHubs = false;
   final _tvDetailRailKey = GlobalKey<TvBrowseRailState>();
@@ -1157,6 +1158,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     ThemeMusicPlayer.stop();
     _libraryContentSubscription?.cancel();
     unawaited(_communityRatingsSubscription?.cancel());
+    unawaited(_relatedHubsUpdates?.cancel());
     for (final source in _watchlistListenedSources) {
       source.watchlistChanges.removeListener(_onWatchlistSourceChanged);
     }
@@ -2461,13 +2463,37 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         final serverId = _metadata.serverId;
         return serverId == null ? null : context.tryGetMediaClientForServer(ServerId(serverId));
       },
-      fetch: (client) => client.fetchRelatedHubs(_metadata.id),
+      fetch: (client) {
+        unawaited(_relatedHubsUpdates?.cancel());
+        _relatedHubsUpdates = null;
+        return client is RelatedHubsUpdatesClient
+            ? _watchRelatedHubs(client as RelatedHubsUpdatesClient)
+            : client.fetchRelatedHubs(_metadata.id);
+      },
       apply: (relatedHubs) {
-        _relatedHubs = relatedHubs;
-        _relatedHubKeys = List.generate(relatedHubs.length, (_) => GlobalKey<HubSectionState>());
+        // The updates have been applied as they came, maybe newer ones since.
+        if (_relatedHubsUpdates == null) _applyRelatedHubs(relatedHubs);
       },
       markLoaded: () => _hasLoadedRelatedHubs = true,
     );
+  }
+
+  /// Plezy+: shows the related rows as they arrive, for as long as the page is
+  /// open. Completes with the first ones.
+  Future<List<MediaHub>> _watchRelatedHubs(RelatedHubsUpdatesClient client) {
+    final first = Completer<List<MediaHub>>();
+    _relatedHubsUpdates = client.watchRelatedHubs(_metadata.id).listen((relatedHubs) {
+      if (_canUseDetail) setState(() => _applyRelatedHubs(relatedHubs));
+      if (!first.isCompleted) first.complete(relatedHubs);
+    });
+    return first.future;
+  }
+
+  void _applyRelatedHubs(List<MediaHub> relatedHubs) {
+    // A row that stays keeps its key, and with it focus and scroll position.
+    final keys = {for (final (index, hub) in _relatedHubs.indexed) hub.id: _relatedHubKeys[index]};
+    _relatedHubs = relatedHubs;
+    _relatedHubKeys = [for (final hub in relatedHubs) keys.remove(hub.id) ?? GlobalKey<HubSectionState>()];
   }
 
   /// Focus the first visible section above the editions row: overview → play button.

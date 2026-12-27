@@ -127,6 +127,91 @@ mixin _JellyfinCollectionMethods on _JellyfinClientInternals {
     return _pagedItems(response.data, offset: s, requestedSize: size, map: _mapItems);
   }
 
+  /// Plezy+: one row for each collection of the item and library, following
+  /// the rules of the Plex rows: the item's own library first, then the others
+  /// by name, the smallest collection first. The own row is dropped when it
+  /// holds only the item or exactly its editions. [data] is the answer of a
+  /// Jellyfin+ server to one request; empty without it.
+  @override
+  List<MediaHub> _collectionHubs(String id, Object? data, {required Set<String> editionIds}) {
+    if (data is! Map<String, dynamic>) return const [];
+    try {
+      List<({String id, String name, List<String> itemIds})> groupsOf(String key) => [
+        for (final group in (data[key] as List).cast<Map<String, dynamic>>())
+          (
+            id: group['Id'] as String,
+            name: group['Name'] as String,
+            itemIds: (group['ItemIds'] as List).cast<String>(),
+          ),
+      ];
+
+      int byName(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
+      final itemsById = {for (final item in _mapItems(_itemsArray(data))) item.id: item};
+      final libraries = groupsOf('Libraries')..sort((a, b) => byName(a.name, b.name));
+      final idsByLibrary = {for (final library in libraries) library.id: library.itemIds.toSet()};
+      final own = libraries.where((library) => idsByLibrary[library.id]!.contains(id)).firstOrNull;
+      final ownIds = {id, ...editionIds};
+
+      final groups = <({int size, int otherSize, String title, List<MediaHub> hubs})>[];
+      for (final collection in groupsOf('Collections')) {
+        final hubs = <MediaHub>[];
+        // Libraries can share folders. A row that shows nothing new is left out.
+        final shown = <String>{};
+        var size = 0;
+        var otherSize = 0;
+        for (final library in [?own, ...libraries.where((library) => library.id != own?.id)]) {
+          final ids = idsByLibrary[library.id]!;
+          final items = [
+            for (final itemId in collection.itemIds)
+              if (ids.contains(itemId)) ?itemsById[itemId],
+          ];
+          if (items.isEmpty || items.every((item) => shown.contains(item.id))) continue;
+          shown.addAll(items.map((item) => item.id));
+          if (library.id == own?.id) {
+            size = items.length;
+            if (items.every((item) => item.id == id)) continue;
+            if (items.length == ownIds.length && items.every((item) => ownIds.contains(item.id))) continue;
+          } else {
+            otherSize += items.length;
+          }
+          final kinds = {for (final item in items) item.kind};
+          hubs.add(
+            MediaHub(
+              id: 'plezy.collection.${collection.id}.${library.id}',
+              identifier: 'plezy.collection',
+              title: '${collection.name} <${library.name}>',
+              type: kinds.length != 1
+                  ? 'mixed'
+                  : kinds.first == MediaKind.show
+                  ? 'show'
+                  : 'movie',
+              items: items,
+              size: items.length,
+              libraryId: library.id,
+              serverId: serverId,
+              serverName: serverName,
+            ),
+          );
+        }
+        if (hubs.isNotEmpty) {
+          groups.add((size: size, otherSize: otherSize, title: collection.name, hubs: hubs));
+        }
+      }
+      groups.sort((a, b) {
+        final bySize = a.size.compareTo(b.size);
+        if (bySize != 0) return bySize;
+        final byOtherSize = a.otherSize.compareTo(b.otherSize);
+        if (byOtherSize != 0) return byOtherSize;
+        final byLength = b.title.length.compareTo(a.title.length);
+        return byLength != 0 ? byLength : byName(a.title, b.title);
+      });
+      return [for (final group in groups) ...group.hubs];
+    } catch (e, st) {
+      appLogger.w('Failed to load the collections of an item', error: e, stackTrace: st);
+      return const [];
+    }
+  }
+
   /// Neither dialect has an item → BoxSet lookup before Jellyfin 12.0, so
   /// every BoxSet's children are read, ids only, in the order
   /// [fetchCollectionPage] shows them.

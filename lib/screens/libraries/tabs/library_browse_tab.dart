@@ -1535,9 +1535,6 @@ class _LibraryBrowseTabState extends BaseLibraryTabState<MediaItem, LibraryBrows
     _scrollIdleTimer?.cancel();
     _scrollIdleTimer = Timer(const Duration(milliseconds: 200), () {
       if (!mounted) return;
-      // Discard stale in-flight tracking from eager prefetch during scroll so
-      // ensureRangeLoaded sees the full gap at the settled position.
-      clearPendingRanges();
       final range = _computeVisibleRange();
       if (range != null) {
         ensureRangeLoaded(range.firstIndex, range.visibleCount, buffer: _activeFetchSize ~/ 2);

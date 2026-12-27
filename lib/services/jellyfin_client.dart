@@ -126,6 +126,7 @@ mixin _JellyfinClientInternals on MediaServerCacheMixin {
   MediaItem? _mapItem(Map<String, dynamic> json);
   List<MediaItem> _mapItems(Iterable<Map<String, dynamic>> items);
   List<MediaItem> _stampCollectionLibrary(List<MediaItem> items, String libraryId);
+  List<MediaHub> _collectionHubs(String id, Object? data, {required Set<String> editionIds});
   String? _absolutizeImagePath(String? path);
 
   /// Per-facet value listing shared by the browse part (library filters) and
@@ -289,6 +290,7 @@ class JellyfinClient
         GracefullyCloseable,
         PersonRoleSplitClient,
         ShowCrewClient,
+        RelatedHubsUpdatesClient,
         ItemMetadataRefreshClient,
         ThemeMusicClient {
   JellyfinClient._({required this._connection, required this._http, FavoriteChannelsRepository? favoritesRepository})

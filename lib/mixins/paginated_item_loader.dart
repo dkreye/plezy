@@ -138,10 +138,12 @@ mixin PaginatedItemLoader<T, W extends StatefulWidget> on State<W> {
         fetchEnd = i + 1;
       }
     }
+    // Also when all gaps are in flight already: eager prefetches register no
+    // retry of their own, so this one covers their failure.
+    _scheduledRetry = () => ensureRangeLoaded(firstIndex, visibleCount, buffer: buffer);
     if (fetchStart == null || fetchEnd == null) return;
 
     _retryTimer?.cancel();
-    _scheduledRetry = () => ensureRangeLoaded(firstIndex, visibleCount, buffer: buffer);
     _visibleRangeLoading = true;
     try {
       final success = await _fetchRange(fetchStart, fetchEnd - fetchStart);
@@ -303,15 +305,6 @@ mixin PaginatedItemLoader<T, W extends StatefulWidget> on State<W> {
     _trackOpenEndedTotal(start, size, page);
     onPageLoaded(start, page.items);
     return (anchorOldIndex: anchorOldIndex, anchorNewIndex: anchorNewIndex);
-  }
-
-  /// Discard the "fetch in flight" markers. In-flight network requests keep
-  /// running but are no longer considered for dedupe — the next
-  /// [ensureRangeLoaded] / [prefetchAhead] will re-scan the visible range.
-  /// Used by scroll-idle handlers after a fast scroll where earlier eager
-  /// prefetches are aimed at a now-irrelevant region.
-  void clearPendingRanges() {
-    _loadingRanges.clear();
   }
 
   /// Ensure the page containing [index] is fetched (or already fetched).
