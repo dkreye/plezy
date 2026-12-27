@@ -91,16 +91,9 @@ void main() {
       expect(result.contains('Client="Plezy"'), isTrue);
     });
 
-    test('masks IPv4 addresses with dots', () {
-      final result = LogRedactionManager.redact('connect to 192.168.1.42 now');
-      expect(result.contains('192.168.1.42'), isFalse);
-      expect(result, 'connect to 192.x.x.42 now');
-    });
-
-    test('masks IPv4 addresses with dashes (used in *.plex.direct hostnames)', () {
-      final result = LogRedactionManager.redact('host 10-0-0-5.plex.direct');
-      expect(result.contains('10-0-0-5'), isFalse);
-      expect(result.contains('10-x-x-5'), isTrue);
+    test('keeps IP addresses', () {
+      const message = 'connect to 203.0.113.42, 192.168.178.20 and 10-0-0-5.plex.direct';
+      expect(LogRedactionManager.redact(message), message);
     });
 
     test('does not match arbitrary dotted numbers that look unlike IPv4', () {
@@ -318,11 +311,11 @@ void main() {
       expect(result.contains('[REDACTED_URL]'), isTrue);
     });
 
-    test('skips IPv4-host URLs (regex IP redaction handles them)', () {
-      LogRedactionManager.registerServerUrl('http://192.168.1.1:32400');
-      // No URL is registered, so the URL is left as-is except for IPv4 mask.
-      final result = LogRedactionManager.redact('connecting to http://192.168.1.1:32400/api');
-      expect(result.contains('192.x.x.1'), isTrue);
+    test('skips IPv4-host URLs', () {
+      LogRedactionManager.registerServerUrl('http://203.0.113.1:32400');
+      // No URL is registered, so the URL is left as-is.
+      final result = LogRedactionManager.redact('connecting to http://203.0.113.1:32400/api');
+      expect(result.contains('203.0.113.1'), isTrue);
       // Should not contain any [REDACTED_URL] marker because URL was not registered.
       expect(result.contains('[REDACTED_URL]'), isFalse);
     });
@@ -354,7 +347,7 @@ void main() {
     test('masks the server hash of an unregistered plex.direct host', () {
       const hash = '0123456789ABCDEF0123456789abcdef';
       final result = LogRedactionManager.redact('probe https://192-168-1-50.$hash.plex.direct:32400 failed');
-      expect(result, 'probe https://192-x-x-50.[REDACTED].plex.direct:32400 failed');
+      expect(result, 'probe https://192-168-1-50.[REDACTED].plex.direct:32400 failed');
     });
 
     test('redacts the mpv-escaped form used in option-value logs', () {
@@ -405,15 +398,14 @@ void main() {
       LogRedactionManager.registerToken('TOKEN_VALUE');
       LogRedactionManager.registerServerUrl('https://plex.example.com');
       LogRedactionManager.registerCustomValue('CUSTOM');
-      final result = LogRedactionManager.redact('TOKEN_VALUE host=https://plex.example.com extra=CUSTOM ip=10.0.0.1');
+      final result = LogRedactionManager.redact('TOKEN_VALUE host=https://plex.example.com extra=CUSTOM ip=8.8.8.8');
       expect(result.contains('TOKEN_VALUE'), isFalse);
       expect(result.contains('plex.example.com'), isFalse);
       expect(result.contains('CUSTOM'), isFalse);
-      expect(result.contains('10.0.0.1'), isFalse);
       expect(result.contains('[REDACTED_TOKEN]'), isTrue);
       expect(result.contains('[REDACTED_URL]'), isTrue);
       expect(result.contains('[REDACTED]'), isTrue);
-      expect(result.contains('10.x.x.1'), isTrue);
+      expect(result.contains('8.8.8.8'), isTrue);
     });
   });
 

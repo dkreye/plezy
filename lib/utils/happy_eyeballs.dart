@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'app_logger.dart';
 import 'certificate_trust.dart';
 
 /// Resolves A and AAAA independently so a slow DNS family cannot hold up a
@@ -73,6 +74,7 @@ class _Race {
   final AddressLookup _lookup;
   final AddressConnect _connect;
 
+  final _elapsed = Stopwatch()..start();
   final _result = Completer<Socket>();
   final _inFlight = <ConnectionTask<Socket>>{};
   List<InternetAddress> _ipv6 = const [];
@@ -236,6 +238,15 @@ class _Race {
     _cancelled = true;
     _timer?.cancel();
     _resolutionTimer?.cancel();
+    // Plezy+: tells a dead route or a wrong name lookup from a slow server.
+    if (!_won && _elapsed.elapsed >= const Duration(seconds: 5)) {
+      final tried = [..._ipv6.take(_nextIPv6), ..._ipv4.take(_nextIPv4)];
+      appLogger.w(
+        tried.isEmpty
+            ? 'No address found for $_host'
+            : 'No connection to $_host at ${tried.map((address) => address.address).join(', ')}',
+      );
+    }
     _cancelInFlight();
     if (!_result.isCompleted) {
       _result.completeError(SocketException('Connection attempt cancelled, host: $_host'));
