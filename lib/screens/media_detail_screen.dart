@@ -1424,9 +1424,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
         ),
       ));
     }
-    // The Plex edition closes the strip, after the scores; shed last.
+    // The edition closes the strip, after the scores; shed last.
     if ((mainStrip && includeEdition) || editionOnly) {
-      if (metadata case PlexMediaItem(:final editionTitle?)) addTextChip(editionTitle, 0);
+      if (metadata.editionTitle case final edition?) addTextChip(edition, 0);
     }
     // The user-rating chip always survives, but its width still counts
     // against the budget so dropping other chips actually makes room for it.
@@ -4331,7 +4331,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen>
     // An episode without scores of its own shows the title's.
     final ratings = episodeRatings.isNotEmpty ? episodeRatings : _titleRatings(metadata);
     if (ratings.isNotEmpty) parts.add(MetadataLineRatings(ratings, dropPriority: 4));
-    // The Plex edition closes the line, after the scores.
+    // The edition closes the line, after the scores.
     if (!lineMetadata.isEpisode && lineMetadata.editionTitle != null) {
       parts.add(MetadataLineText(lineMetadata.editionTitle!, dropPriority: 0));
     }

@@ -20,6 +20,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Alle Editionen eines Films (gleiche guid in derselben Bibliothek), Standard zuerst als `<Standard>`, die übrigen mit ihrem Editionsnamen.
 - Erscheint nur, wenn es mehr als eine Edition gibt.
 - Direkt unter dem Kopfbereich, vor der Besetzung – auf TV wie auf Handy/Desktop.
+- Auch für Jellyfin, wenn der Server Jellyfin+ ist (`dkreye/jellyfin`, Branch `jellyfin-plus`): Er liefert das Feld `Edition` und die Editionen über `/Movies/<id>/Editions`, für Filme und Serien. Bei Plex gibt es Editionen nur für Filme. Ohne diese Abfrage (normales Jellyfin, Emby) entfällt die Reihe.
 
 ### Detailseite: eine Reihe je Sammlung
 - Jede manuelle Sammlung des Eintrags bekommt eine eigene Reihe, dazu die gleichnamigen Sammlungen aus anderen Bibliotheken.
@@ -107,7 +108,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 
 ## APK bauen
 
-Der Workflow startet bei jedem Push auf `plezy-plus`, oder von Hand unter *Actions → Plezy+ APK → Run workflow*. Nach etwa 25 Minuten liegt im Lauf das Artefakt `plezy-plus-apk` (ZIP mit beiden APKs).
+Der Workflow startet bei jedem Push auf `plezy-plus`, oder von Hand unter *Actions → Plezy+ APK → Run workflow*. Zuerst laufen alle Unit-Tests; schlägt einer fehl, wird keine APK gebaut. Danach liegt im Lauf das Artefakt `plezy-plus-apk` (ZIP mit beiden APKs).
 
 Signiert wird mit diesen Repository-Secrets (*Settings → Secrets and variables → Actions*):
 
