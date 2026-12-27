@@ -13,12 +13,11 @@ class LogRedactionManager {
   static final Set<String> _urls = <String>{};
   static final Set<String> _customValues = <String>{};
 
-  static final RegExp _ipv4Pattern = RegExp(r'\b(\d{1,3})([.-])(\d{1,3})\2(\d{1,3})\2(\d{1,3})\b');
   static final RegExp _ipv4HostPattern = RegExp(r'^\d{1,3}([.-]\d{1,3}){3}$');
 
   /// The per-server certificate hash in `<address>.<hash>.plex.direct` hosts,
-  /// which identifies the server even when the address label is masked and
-  /// the URL (another connection of the server) was never registered.
+  /// which identifies the server even when the URL (another connection of the
+  /// server) was never registered.
   static final RegExp _plexDirectServerHashPattern = RegExp(r'\.[0-9a-f]{32}\.plex\.direct', caseSensitive: false);
 
   /// Pattern-based catch-all for the `Authorization: MediaBrowser ... Token="..."`
@@ -132,9 +131,7 @@ class LogRedactionManager {
   static String redact(String message) {
     var redacted = message;
 
-    // Registered literals go first: IPv4 masking rewrites the dashed address
-    // label of a `*.plex.direct` server URL, after which the registered URL no
-    // longer matches and its host would leak.
+    // Plezy+: IP addresses stay readable, unlike upstream.
     if (_combinedPattern != null) {
       redacted = redacted.replaceAllMapped(_combinedPattern!, (match) {
         final value = match.group(0)!;
@@ -144,10 +141,6 @@ class LogRedactionManager {
       });
     }
 
-    redacted = redacted.replaceAllMapped(
-      _ipv4Pattern,
-      (match) => _maskIpv4(match.group(1)!, match.group(2)!, match.group(5)!),
-    );
     redacted = redacted.replaceAll(_plexDirectServerHashPattern, '.[REDACTED].plex.direct');
 
     redacted = redacted.replaceAll(_mediaBrowserTokenHeader, 'Token="[REDACTED]"');
@@ -436,12 +429,5 @@ class LogRedactionManager {
 
   static bool _isIpv4Like(String value) {
     return _ipv4HostPattern.hasMatch(value);
-  }
-
-  static String _maskIpv4(String first, String separator, String last) {
-    return '$first$separator'
-        'x$separator'
-        'x$separator'
-        '$last';
   }
 }
