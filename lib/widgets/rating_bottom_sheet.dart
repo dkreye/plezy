@@ -25,6 +25,7 @@ import 'backend_badge.dart';
 import 'bottom_sheet_page_scaffold.dart';
 import 'catalog_source_logo.dart';
 import 'clickable_cursor.dart';
+import 'cover_rating_badge.dart';
 
 class RatingBottomSheet extends StatefulWidget {
   final MediaItem item;
@@ -383,6 +384,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
     final rating = value * 2.0;
     await _run(_serverKey, () async {
       await widget.serverClient!.rate(widget.item, rating);
+      RecentUserRatings.instance.record(widget.item, previous: _serverRating, rating: rating);
       _serverRating = rating;
       _serverStars = value;
       widget.onServerRatingChanged?.call(rating);
@@ -394,6 +396,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
     _cancelAutoSave(_serverKey);
     await _run(_serverKey, () async {
       await widget.serverClient!.rate(widget.item, -1);
+      RecentUserRatings.instance.record(widget.item, previous: _serverRating, rating: 0);
       _serverRating = 0;
       _serverStars = 0;
       widget.onServerRatingChanged?.call(0);
@@ -532,6 +535,7 @@ class _RatingBottomSheetState extends State<RatingBottomSheet> {
       if (client.capabilities.numericUserRating) {
         final rating = _serverStars <= 0 ? -1.0 : _serverStars * 2.0;
         await client.rate(widget.item, rating);
+        RecentUserRatings.instance.record(widget.item, previous: _serverRating, rating: rating < 0 ? 0 : rating);
         widget.onServerRatingChanged?.call(rating < 0 ? 0 : rating);
         _syncToTrakt(rating < 0 ? 0 : rating.round());
         return;

@@ -15,11 +15,11 @@ import 'unwatched_count_badge.dart';
 /// [compact] for dense surfaces (folder tree rows, episode thumbnails).
 /// Add a preset here instead of hand-rolling a new overlay variant.
 enum WatchedIndicatorSize {
-  // Plezy+: checkmark 20 instead of 24 (TV: 15, see checkScale).
+  // Plezy+: checkmark 18 instead of 24 (TV: 13, see checkScale).
   standard(
     checkInset: 4,
     checkPadding: 3,
-    checkIconSize: 14,
+    checkIconSize: 12,
     badgeSize: 24,
     badgeFontSize: 12,
     barRadius: 8,
@@ -88,8 +88,8 @@ class WatchedIndicator extends StatelessWidget {
     );
 
     // Plezy+: on TV the artwork is large enough for a smaller checkmark that
-    // covers less of the poster (three quarters of the phone size).
-    final checkScale = PlatformDetector.isTV() ? 0.75 : 1.0;
+    // covers less of the poster (about three quarters of the phone size).
+    final checkScale = PlatformDetector.isTV() ? 0.72 : 1.0;
 
     return Stack(
       children: [

@@ -34,6 +34,7 @@ import 'marquee_text.dart';
 import '../utils/provider_extensions.dart';
 import '../utils/formatters.dart';
 import 'fitted_metadata_line.dart';
+import 'cover_rating_badge.dart';
 import 'media_rating_badge.dart';
 import 'star_tinted_text.dart';
 import '../utils/media_navigation_helper.dart';
@@ -504,6 +505,7 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
         SettingsService.hideSpoilers,
         SettingsService.showUnwatchedCount,
         SettingsService.showWatchedIndicators,
+        SettingsService.showCoverRatings,
       ],
       builder: _buildContent,
     );
@@ -681,6 +683,8 @@ class MediaCardState extends State<MediaCard> with ContextMenuTapMixin<MediaCard
     );
     final overlays = <Widget>[
       if (item is MediaItem && _showsWatchedIndicator(item)) WatchedIndicator(item: item),
+      if (item is MediaItem && _catalogItem == null && _showsWatchedIndicator(item))
+        Positioned.fill(child: CoverRatingBadge(item: item)),
       if (badgeLabels.isNotEmpty) _CatalogBadges(labels: badgeLabels),
     ];
     return ExcludeSemantics(

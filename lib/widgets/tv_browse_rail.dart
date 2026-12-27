@@ -39,6 +39,7 @@ import 'optimized_media_image.dart';
 import 'rasterized_gradient.dart';
 import 'settings_builder.dart';
 import 'sliver_child_memo.dart';
+import 'cover_rating_badge.dart';
 
 const _inactiveArtworkDimAlpha = 0.3;
 
@@ -356,6 +357,10 @@ class TvBrowseRail extends StatefulWidget {
   final HubFocusMemory focusMemory;
   final IconData Function(MediaHub hub, int index) iconForHub;
 
+  /// Plezy+: the item a row stands for, such as a season; its rating is shown
+  /// behind the title.
+  final MediaItem? Function(MediaHub hub)? ratedItemForHub;
+
   /// Whether to show each hub's originating server name in its header. Used when
   /// the loaded hubs span more than one connected server so their origin stays
   /// clear, mirroring the mobile [HubSection] behavior.
@@ -418,6 +423,7 @@ class TvBrowseRail extends StatefulWidget {
     required this.hubs,
     required this.focusMemory,
     required this.iconForHub,
+    this.ratedItemForHub,
     this.showServerName = false,
     this.onFocusedItemChanged,
     this.onFocusedHubItemChanged,
@@ -1585,6 +1591,8 @@ class TvBrowseRailState extends State<TvBrowseRail> with TickerProviderStateMixi
                         ),
                       ),
                     ),
+                    if (widget.ratedItemForHub?.call(hub) case final rated?)
+                      InlineItemRating(item: rated, color: titleColor, fontSize: 16 * scale),
                     if (showServerName) ...[
                       SizedBox(width: 8 * scale),
                       Text('•', style: serverStyle),

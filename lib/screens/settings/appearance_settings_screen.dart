@@ -21,6 +21,8 @@ import 'app_icon_setting.dart';
 import 'settings_utils.dart';
 import 'theme_settings_screen.dart';
 
+bool get _de => LocaleSettings.currentLocale == AppLocale.de;
+
 class AppearanceSettingsScreen extends StatelessWidget {
   const AppearanceSettingsScreen({super.key});
 
@@ -80,6 +82,15 @@ class AppearanceSettingsScreen extends StatelessWidget {
               icon: Symbols.check_circle_rounded,
               title: t.settings.showWatchedIndicators,
               subtitle: t.settings.showWatchedIndicatorsDescription,
+            ),
+            // Plezy+
+            SettingSwitchTile(
+              pref: SettingsService.showCoverRatings,
+              icon: Symbols.star_rounded,
+              title: _de ? 'Bewertungen auf Covern' : 'Ratings on covers',
+              subtitle: _de
+                  ? 'Gelber Stern: eigene Bewertung. Weißer Stern: Bewertung aus der NFO-Datei.'
+                  : 'Yellow star: your own rating. White star: rating of the NFO file.',
             ),
             if (PlatformDetector.isTV())
               SettingSwitchTile(

@@ -18,6 +18,13 @@ List<MediaRatingSource> mediaRatingsFor(MediaItem item, {MediaItem? fallbackItem
   return _ratingsFor(fallbackItem);
 }
 
+/// Plezy+: [ratings] beside the viewer's own rating, which takes the place of
+/// the library owner's.
+List<MediaRatingSource> withoutNfoRating(List<MediaRatingSource> ratings) => [
+  for (final rating in ratings)
+    if (rating.source != nfoRatingSource) rating,
+];
+
 /// Formatted value for [rating] — the brand badge's own formatting where the
 /// source has one, otherwise the neutral 0-10 rendering.
 String mediaRatingLabel(MediaRatingSource rating) =>
@@ -25,7 +32,9 @@ String mediaRatingLabel(MediaRatingSource rating) =>
 
 List<MediaRatingSource> _ratingsFor(MediaItem item) {
   final ratings = item.ratings;
-  if (ratings != null && ratings.isNotEmpty) return ratings;
+  if (ratings != null && ratings.isNotEmpty) {
+    return (item.userRating ?? 0) > 0 ? withoutNfoRating(ratings) : ratings;
+  }
   // Backends that report a bare score with no provenance (and cached rows
   // written before the attributed list existed) still get one badge.
   final rating = item.rating;
