@@ -277,6 +277,39 @@ const _relatedRowsRetryDelays = [
 /// Plezy+: the `<userrating>` of the NFO, shown as the white star.
 String get _nfoRatingTitle => LocaleSettings.currentLocale == AppLocale.de ? 'NFO-Bewertung' : 'NFO rating';
 
+/// Plezy+: titles no online database is assigned to.
+String get _unmatchedTitle => LocaleSettings.currentLocale == AppLocale.de ? 'Nicht zugeordnet' : 'Unmatched';
+
+/// Plezy+: titles with several versions.
+String get _duplicateTitle => LocaleSettings.currentLocale == AppLocale.de ? 'Duplikate' : 'Duplicates';
+
+/// Plezy+: named like in the web interface of the server and in the metadata editor.
+String get _tagTextTitle => switch (LocaleSettings.currentLocale) {
+  AppLocale.de => 'Markierungen',
+  _ => t.libraries.filterCategories.tag,
+};
+
+/// Plezy+: titles with any edition.
+String get _hasEditionTitle => LocaleSettings.currentLocale == AppLocale.de ? 'Mit Edition' : 'With edition';
+
+/// Plezy+: titles with any studio.
+String get _hasStudioTitle => LocaleSettings.currentLocale == AppLocale.de ? 'Mit Studio' : 'With studio';
+
+/// Plezy+: each one reaches up to the next, the lowest includes everything smaller.
+const _resolutions = ['2160', '1080', '720', '576', '480'];
+
+/// Plezy+: named like in the web interface of the server.
+String get _dynamicRangeTitle => LocaleSettings.currentLocale == AppLocale.de ? 'Dynamikumfang' : 'Dynamic range';
+
+/// Plezy+: Dolby Vision with HDR10+ is both.
+const _dynamicRanges = {
+  'SDR': 'SDR',
+  'HDR10': 'HDR10',
+  'HDR10Plus': 'HDR10+',
+  'HLG': 'HLG',
+  'DolbyVision': 'Dolby Vision',
+};
+
 /// Aggregate/facet filter lookups are kept isolated from the paged Browse tab
 /// so failures on very large libraries do not prevent the library from opening.
 const _filtersTimeout = Duration(seconds: 8);
@@ -477,9 +510,81 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
             type: 'filter',
             operators: const [LibraryFilterOperator.atLeast, LibraryFilterOperator.atMost],
           ),
+      if (dialect == MediaBrowserDialect.jellyfin && libraryKind?.isMusic != true)
+        MediaFilter(
+          filter: MediaFilterField.unmatched,
+          filterType: MediaFilterType.boolean,
+          key: 'jellyfin:unmatched',
+          title: _unmatchedTitle,
+          type: 'filter',
+          operators: booleanOperators,
+        ),
+      if (dialect == MediaBrowserDialect.jellyfin && libraryKind?.isMusic != true)
+        MediaFilter(
+          filter: MediaFilterField.duplicate,
+          filterType: MediaFilterType.boolean,
+          key: 'jellyfin:duplicate',
+          title: _duplicateTitle,
+          type: 'filter',
+          operators: booleanOperators,
+        ),
+      if (dialect == MediaBrowserDialect.jellyfin && libraryKind?.isMusic != true)
+        MediaFilter(
+          filter: MediaFilterField.resolution,
+          filterType: MediaFilterType.tag,
+          key: 'jellyfin:resolution',
+          title: t.fileInfo.resolution,
+          type: 'filter',
+          operators: valueOperators,
+        ),
+      if (dialect == MediaBrowserDialect.jellyfin && libraryKind?.isMusic != true) ...[
+        MediaFilter(
+          filter: MediaFilterField.dynamicRange,
+          filterType: MediaFilterType.tag,
+          key: 'jellyfin:dynamicRange',
+          title: _dynamicRangeTitle,
+          type: 'filter',
+          operators: valueOperators,
+        ),
+        for (final (field, title) in [
+          (MediaFilterField.hasEdition, _hasEditionTitle),
+          (MediaFilterField.hasStudio, _hasStudioTitle),
+        ])
+          MediaFilter(
+            filter: field,
+            filterType: MediaFilterType.boolean,
+            key: 'jellyfin:$field',
+            title: title,
+            type: 'filter',
+            operators: booleanOperators,
+          ),
+        // Without a key there is no list of values, so the editor asks for a text.
+        for (final (field, title) in [
+          (MediaFilterField.edition, 'Edition'),
+          (MediaFilterField.tagText, _tagTextTitle),
+          (MediaFilterField.studioText, t.metadataEdit.studio),
+          (MediaFilterField.summaryText, t.metadataEdit.summary),
+        ])
+          MediaFilter(
+            filter: field,
+            filterType: MediaFilterType.string,
+            key: '',
+            title: title,
+            type: 'filter',
+            operators: valueOperators,
+          ),
+      ],
     ];
+    final values = <String, List<MediaFilterValue>>{
+      if (filters.any((filter) => filter.filter == MediaFilterField.resolution)) ...{
+        MediaFilterField.resolution: [for (final value in _resolutions) MediaFilterValue(key: value, title: value)],
+        MediaFilterField.dynamicRange: [
+          for (final MapEntry(:key, :value) in _dynamicRanges.entries) MediaFilterValue(key: key, title: value),
+        ],
+      },
+    };
     final data = await _safeFetchFilterPayload(libraryId);
-    if (data == null) return LibraryFilterResult(filters: filters, cachedValues: const {});
+    if (data == null) return LibraryFilterResult(filters: filters, cachedValues: values);
     List<String> stringList(Object? raw) {
       if (raw is! List) return const [];
       return raw.whereType<String>().where((s) => s.isNotEmpty).toList();
@@ -513,10 +618,10 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
       'contentRating': t.libraries.filterCategories.contentRating,
       'tag': t.libraries.filterCategories.tag,
     };
-    final values = <String, List<MediaFilterValue>>{};
     for (final key in order) {
       final entries = raw[key];
       if (entries == null || entries.isEmpty) continue;
+      if (key == MediaFilterField.tag && filters.any((filter) => filter.filter == MediaFilterField.tagText)) continue;
       filters.add(
         MediaFilter(
           filter: key,

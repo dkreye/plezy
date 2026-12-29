@@ -2201,9 +2201,9 @@ class _Translations$metadataEdit$de extends Translations$metadataEdit$en {
 	@override String get originalTitle => 'Originaltitel';
 	@override String get releaseDate => 'Erscheinungsdatum';
 	@override String get contentRating => 'Altersfreigabe';
-	@override String get studio => 'Studio';
+	@override String get studio => 'Studios';
 	@override String get tagline => 'Slogan';
-	@override String get summary => 'Zusammenfassung';
+	@override String get summary => 'Beschreibung';
 	@override String get poster => 'Poster';
 	@override String get background => 'Hintergrund';
 	@override String get logo => 'Logo';
@@ -5483,9 +5483,9 @@ extension on TranslationsDe {
 			'metadataEdit.originalTitle' => 'Originaltitel',
 			'metadataEdit.releaseDate' => 'Erscheinungsdatum',
 			'metadataEdit.contentRating' => 'Altersfreigabe',
-			'metadataEdit.studio' => 'Studio',
+			'metadataEdit.studio' => 'Studios',
 			'metadataEdit.tagline' => 'Slogan',
-			'metadataEdit.summary' => 'Zusammenfassung',
+			'metadataEdit.summary' => 'Beschreibung',
 			'metadataEdit.poster' => 'Poster',
 			'metadataEdit.background' => 'Hintergrund',
 			'metadataEdit.logo' => 'Logo',

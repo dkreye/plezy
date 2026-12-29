@@ -269,6 +269,30 @@ class JellyfinLibraryQueryTranslator implements LibraryQueryTranslator {
           // form, so it is dropped rather than approximated.
           if (values.first != '1' || negated) break;
           wireFilters.add('IsFavorite');
+        case MediaFilterField.unmatched:
+          if (values.first != '1') break;
+          params['isMatched'] = '$negated';
+        case MediaFilterField.duplicate:
+          if (values.first != '1') break;
+          params['hasMultipleVersions'] = '${!negated}';
+        case MediaFilterField.resolution:
+          params['resolutions'] = values.join(',');
+        case MediaFilterField.hasEdition:
+          if (values.first != '1') break;
+          params['hasEdition'] = '${!negated}';
+        case MediaFilterField.hasStudio:
+          if (values.first != '1') break;
+          params['hasStudio'] = '${!negated}';
+        case MediaFilterField.dynamicRange:
+          params['dynamicRanges'] = values.join(',');
+        case MediaFilterField.tagText:
+          if (!negated) params['tagContains'] = values.first;
+        case MediaFilterField.studioText:
+          if (!negated) params['studioContains'] = values.first;
+        case MediaFilterField.summaryText:
+          if (!negated) params['overviewContains'] = values.first;
+        case MediaFilterField.edition:
+          if (!negated) params['editionContains'] = values.first;
         case MediaFilterField.genre:
           params['Genres'] = values.join('|');
         case MediaFilterField.contentRating:

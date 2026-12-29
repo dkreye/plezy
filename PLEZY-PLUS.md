@@ -98,6 +98,13 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Auf dem TV gibt es keine Zurück-Pfeile oben links; die Zurück-Taste der Fernbedienung übernimmt. Betrifft Film-/Serien-Details (samt Ladeansicht), Discover-Details, Wiedergabe, Sammlung, Person, „Alle anzeigen“, Playlist, Künstler, Album und Einstellungs-Unterseiten. ▲ im Infoblock der TV-Detailansicht bleibt dort stehen.
 
 ### Filter
+- Filter „Nicht zugeordnet“ für Film- und Serienbibliotheken auf Jellyfin+: Titel ohne ID irgendeiner Online-Datenbank, auch nicht über ein Plugin. Umgekehrt (ausschließen) zeigt er nur zugeordnete. Andere Jellyfin-Server ignorieren ihn.
+- Filter „Duplikate“ ebenso auf Jellyfin+: Titel mit mehreren Versionen (Videodateien), bei Serien mit mindestens einer solchen Folge. Bei Plex kommt dieser Filter vom Server.
+- Filter „Auflösung“ ebenso auf Jellyfin+: 480, 576, 720, 1080 und 2160, mehrere zugleich. Jede Stufe reicht bis zur nächsten, 480 umfasst auch alles Kleinere. Breite oder Höhe entscheidet, damit Filme im Breitbildformat (1920×800) bei 1080 stehen; bei mehreren Versionen zählt die beste. Bei Plex kommt der Filter vom Server.
+- Filter „Edition“ ebenso auf Jellyfin+: Freitext, ein Teil des Namens genügt, Groß- und Kleinschreibung ist egal. Dazu „Mit Edition“ für Titel mit irgendeiner Edition, umgekehrt für die ohne.
+- Filter „Markierungen“ und „Studios“ auf Jellyfin+ sind ebenso Freitext statt einer Werteliste (außer bei Musik), Akzente sind egal. „Mit Studio“ findet Titel mit irgendeinem Studio oder ohne. Die Felder heißen beim Bearbeiten der Metadaten genauso.
+- Filter „Beschreibung“ auf Jellyfin+: sucht im `<plot>`; alle Wörter müssen vorkommen, die Reihenfolge ist egal.
+- Filter „Dynamikumfang“ auf Jellyfin+: SDR, HDR10, HDR10+, HLG und Dolby Vision, mehrere zugleich. Dolby Vision mit HDR10+ steht unter beiden; eine passende Version genügt.
 - Bereichsfilter („von“/„bis“, etwa Bewertung, Jahr, Laufzeit) schließen bei Plex beide Grenzen ein. Plex wertet `>>=` und `<<=` streng aus (größer/kleiner als); Plezy+ weitet ganzzahlige Grenzen deshalb um eins: „von 9 bis 10“ wird zu `>>=8` und `<<=11`. Relative Datumsfenster bleiben unverändert.
 - Filme ohne eigene Bewertung lassen sich bei Plex nicht filtern: Sie haben keinen Wert und fallen aus jedem Vergleich heraus.
 

@@ -76,6 +76,36 @@ abstract final class MediaFilterField {
   /// The `<userrating>` of the NFO on a Jellyfin+ server.
   static const nfoRating = 'nfoRating';
 
+  /// Titles without an id of any online database on a Jellyfin+ server.
+  static const unmatched = 'unmatched';
+
+  /// Titles with several versions. Plex offers it itself, else a Jellyfin+ server.
+  static const duplicate = 'duplicate';
+
+  /// The resolution of the best version. Plex offers it itself, else a Jellyfin+ server.
+  static const resolution = 'resolution';
+
+  /// Titles with any edition on a Jellyfin+ server.
+  static const hasEdition = 'hasEdition';
+
+  /// Dynamic range of any version on a Jellyfin+ server.
+  static const dynamicRange = 'dynamicRange';
+
+  /// Part of the name of a tag on a Jellyfin+ server, in place of the list of [tag].
+  static const tagText = 'tagText';
+
+  /// Titles with any studio on a Jellyfin+ server.
+  static const hasStudio = 'hasStudio';
+
+  /// Part of the name of a studio on a Jellyfin+ server.
+  static const studioText = 'studioText';
+
+  /// Words in the summary on a Jellyfin+ server.
+  static const summaryText = 'summaryText';
+
+  /// Part of the name of the edition. Plex offers it itself, else a Jellyfin+ server.
+  static const edition = 'editionTitle';
+
   /// Plex-only: substring match over the item's full file path. Undocumented
   /// but supported on movie and episode queries; it errors on show queries,
   /// so the Plex client only offers it for those two kinds.
