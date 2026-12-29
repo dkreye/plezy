@@ -118,6 +118,8 @@ class ServerCapabilities {
     richHubs: false,
     numericUserRating: true,
     userFavorites: true,
+    // Plezy+: needs a Jellyfin+ server.
+    continueWatchingRemoval: true,
     externalSubtitleSearch: false,
     richMetadataEdit: true,
     scrubThumbnails: true,

@@ -106,7 +106,7 @@ mixin _JellyfinWatchStateMethods on _JellyfinClientInternals {
   /// flag, so a removed item returns once the user actually resumes it (all
   /// verified on Emby 4.9.5). Jellyfin 10.11 has no equivalent route, so it
   /// keeps throwing and [ServerCapabilities.continueWatchingRemoval] keeps the
-  /// affordance hidden.
+  /// affordance hidden. Plezy+: a Jellyfin+ server has the route.
   @override
   Future<void> removeFromContinueWatching(MediaItem item) async {
     if (!dialect.supportsContinueWatchingRemoval) {

@@ -37,6 +37,9 @@ Der Branch besteht aus drei Commits auf der Basis:
 ### Suche: Sammlungen (Jellyfin)
 - Die Suche findet auch Sammlungen: je sichtbarer Bibliothek die, die einen Titel daraus enthalten. Aus der Suche geöffnet zeigt eine Sammlung die Titel dieser Bibliothek; liegt sie in mehreren sichtbaren Bibliotheken, zeigt sie alle.
 
+### Weiterschauen: Eintrag entfernen (Jellyfin+)
+- „Aus Weiterschauen entfernen“ im Menü des Eintrags gibt es auch für Jellyfin, der Server muss Jellyfin+ sein. Der Titel fehlt dann in „Weiterschauen“ und „Als Nächstes“, bis er wieder abgespielt wird. Die Stelle zum Fortsetzen bleibt. Bei einer Folge gilt es für die ganze Serie.
+
 ### Detailseite: Heimvideos (Jellyfin/Emby)
 - Heim- und Musikvideos öffnen wie Filme zuerst ihre Detailseite (Titel, Beschreibung, Abspielen, Extras) statt gleich zu starten; „Weiterschauen“ folgt der Einstellung für „Weiterschauen“. Ohne eigenen Hintergrund zeigt die Seite das Vorschaubild. Extras und Trailer starten weiterhin direkt.
 

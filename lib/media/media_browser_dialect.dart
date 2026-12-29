@@ -157,7 +157,10 @@ enum MediaBrowserDialect {
   /// [resumeReturnsOnlyStartedItems]. Reporting new playback clears the flag
   /// server-side, so a removed item legitimately returns once the user resumes
   /// it.
-  bool get supportsContinueWatchingRemoval => this == MediaBrowserDialect.emby;
+  ///
+  /// Plezy+: a Jellyfin+ server has the same route. There the flag covers the
+  /// whole series of an episode and Next Up honours it as well.
+  bool get supportsContinueWatchingRemoval => true;
 
   /// `POST /Items/{id}` persists genre and tag edits from the `GenreItems` /
   /// `TagItems` name-pair arrays rather than the plain `Genres` / `Tags` string

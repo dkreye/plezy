@@ -2906,14 +2906,10 @@ void main() {
       expect(paths, contains('/UserItems/folder%2Fitem%20%231%3Fx/Rating'));
     });
 
-    test('removeFromContinueWatching is unsupported for Jellyfin and does not call the server', () async {
-      var requested = false;
+    test('removeFromContinueWatching reports a server without the route', () async {
       final scoped = JellyfinClient.forTesting(
         connection: _conn(),
-        httpClient: MockClient((request) async {
-          requested = true;
-          return http.Response('', 500);
-        }),
+        httpClient: MockClient((request) async => http.Response('', 404)),
       );
       addTearDown(scoped.close);
 
@@ -2924,8 +2920,7 @@ void main() {
         serverId: 'srv-1',
       );
 
-      await expectLater(scoped.removeFromContinueWatching(item), throwsA(isA<UnsupportedError>()));
-      expect(requested, isFalse);
+      await expectLater(scoped.removeFromContinueWatching(item), throwsA(isA<MediaServerHttpException>()));
     });
 
     test('getPlaybackInitialization URL-encodes the Jellyfin ApiKey', () async {
