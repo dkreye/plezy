@@ -1444,19 +1444,15 @@ void main() {
       expect(client.capabilities.continueWatchingRemoval, isTrue);
     });
 
-    test('Jellyfin still refuses Continue Watching removal without a request', () async {
+    test('Jellyfin uses the same route, which a Jellyfin+ server has', () async {
       final requests = _RequestCapture((_) => http.Response('', 204));
       final client = testJellyfinClient(handler: requests.handle);
       addTearDown(client.close);
 
-      // Jellyfin 10.11 404s on both HideFromResume spellings, so the operation
-      // must stay unsupported and issue nothing.
-      await expectLater(
-        client.removeFromContinueWatching(testMediaItem(id: 'item-1', backend: MediaBackend.jellyfin)),
-        throwsA(isA<UnsupportedError>()),
-      );
-      expect(requests.log, isEmpty);
-      expect(client.capabilities.continueWatchingRemoval, isFalse);
+      await client.removeFromContinueWatching(testMediaItem(id: 'item-1', backend: MediaBackend.jellyfin));
+
+      expect(requests.log, ['POST /Users/user-1/Items/item-1/HideFromResume?Hide=true']);
+      expect(client.capabilities.continueWatchingRemoval, isTrue);
     });
   });
 
