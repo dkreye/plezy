@@ -223,7 +223,7 @@ class JellyfinMetadataEditAdapter extends MetadataEditAdapter {
         tag('writer', t.metadataEdit.writer),
         tag('producer', t.metadataEdit.producer),
         tag('country', t.metadataEdit.country),
-        tag('label', t.metadataEdit.label),
+        tag('label', LocaleSettings.currentLocale == AppLocale.de ? 'Markierungen' : t.metadataEdit.label),
       ],
       MediaKind.episode => [tag('director', t.metadataEdit.director), tag('writer', t.metadataEdit.writer)],
       _ => const [],

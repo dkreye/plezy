@@ -400,6 +400,67 @@ void main() {
       expect(params['SortOrder'], 'Descending');
     });
 
+    test('unmatched can be included and excluded', () {
+      Object? isMatched(LibraryFilterOperator op) => translator.toQueryParameters(
+        LibraryQuery(
+          filters: [
+            LibraryFilter(field: 'unmatched', op: op, values: const ['1']),
+          ],
+        ),
+      )['isMatched'];
+
+      expect(isMatched(LibraryFilterOperator.is_), 'false');
+      expect(isMatched(LibraryFilterOperator.isNot), 'true');
+    });
+
+    test('editions, tags and studios by a part of their name', () {
+      Map<String, dynamic> params(LibraryFilter by) => translator.toQueryParameters(LibraryQuery(filters: [by]));
+
+      expect(params(const LibraryFilter(field: 'editionTitle', values: ['cut']))['editionContains'], 'cut');
+      expect(params(const LibraryFilter(field: 'tagText', values: ['noir']))['tagContains'], 'noir');
+      expect(params(const LibraryFilter(field: 'summaryText', values: ['insel']))['overviewContains'], 'insel');
+      expect(params(const LibraryFilter(field: 'studioText', values: ['warner']))['studioContains'], 'warner');
+      expect(
+        params(const LibraryFilter(field: 'dynamicRange', values: ['HDR10Plus', 'DolbyVision']))['dynamicRanges'],
+        'HDR10Plus,DolbyVision',
+      );
+      expect(params(const LibraryFilter(field: 'hasEdition', values: ['1']))['hasEdition'], 'true');
+      expect(params(const LibraryFilter(field: 'hasStudio', values: ['1']))['hasStudio'], 'true');
+      expect(
+        params(const LibraryFilter(field: 'hasStudio', op: LibraryFilterOperator.isNot, values: ['1']))['hasStudio'],
+        'false',
+      );
+      expect(
+        params(const LibraryFilter(field: 'hasEdition', op: LibraryFilterOperator.isNot, values: ['1']))['hasEdition'],
+        'false',
+      );
+    });
+
+    test('resolutions are joined', () {
+      final params = translator.toQueryParameters(
+        const LibraryQuery(
+          filters: [
+            LibraryFilter(field: 'resolution', values: ['576', '1080']),
+          ],
+        ),
+      );
+
+      expect(params['resolutions'], '576,1080');
+    });
+
+    test('duplicates can be included and excluded', () {
+      Object? hasMultipleVersions(LibraryFilterOperator op) => translator.toQueryParameters(
+        LibraryQuery(
+          filters: [
+            LibraryFilter(field: 'duplicate', op: op, values: const ['1']),
+          ],
+        ),
+      )['hasMultipleVersions'];
+
+      expect(hasMultipleVersions(LibraryFilterOperator.is_), 'true');
+      expect(hasMultipleVersions(LibraryFilterOperator.isNot), 'false');
+    });
+
     test('unwatched + favorites combine into a comma-separated Filters list', () {
       final params = translator.toQueryParameters(
         const LibraryQuery(

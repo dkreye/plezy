@@ -3574,10 +3574,19 @@ void main() {
         'favorite',
         'userRating',
         'nfoRating',
+        'unmatched',
+        'duplicate',
+        'resolution',
+        'dynamicRange',
+        'hasEdition',
+        'hasStudio',
+        'editionTitle',
+        'tagText',
+        'studioText',
+        'summaryText',
         'genre',
         'year',
         'contentRating',
-        'tag',
       ]);
       expect(result.filters.first.filterType, 'boolean');
       expect(result.filters.first.key, 'jellyfin:unwatched');
@@ -3588,6 +3597,16 @@ void main() {
       expect(result.filters[1].title, 'Favorites');
       expect(result.cachedValues.containsKey('unwatched'), isFalse);
       expect(result.cachedValues.containsKey('favorite'), isFalse);
+      expect(result.cachedValues['resolution']!.map((value) => value.key), ['2160', '1080', '720', '576', '480']);
+      expect(result.cachedValues['dynamicRange']!.map((value) => value.title), [
+        'SDR',
+        'HDR10',
+        'HDR10+',
+        'HLG',
+        'Dolby Vision',
+      ]);
+      expect(musicResult.cachedValues.containsKey('resolution'), isFalse);
+      expect(musicResult.filters.last.filter, 'tag');
       expect(result.cachedValues['genre']!.map((value) => value.key), ['Action', 'Drama']);
       expect(result.cachedValues['year']!.map((value) => value.key), ['2024', '1999']);
     });
