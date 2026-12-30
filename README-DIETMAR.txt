@@ -105,4 +105,6 @@ Trakt
 Bedienung und Darstellung
 - Suche direkt nach "Start", auf dem TV keine Zurück-Pfeile.
 - Lange Titel laufen auf dem TV als Laufschrift.
+- Sortieren: Der schon aktive Richtungspfeil lässt sich antippen und
+  übernimmt die Auswahl.
 - Einheitliche Infozeilen, Symbole und Reihenabstände.

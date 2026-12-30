@@ -61,6 +61,51 @@ void main() {
     expect(selectedDescending, isFalse);
   });
 
+  testWidgets('tapping the arrow that is already active confirms it and closes the sheet', (tester) async {
+    const sorts = [
+      MediaSort(key: 'titleSort', title: 'Title', defaultDirection: 'asc'),
+      MediaSort(key: 'rating', title: 'Rating', defaultDirection: 'desc'),
+    ];
+
+    bool? selectedDescending;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: OverlaySheetHost(
+          child: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () {
+                OverlaySheetController.of(context).show(
+                  builder: (_) => SortBottomSheet(
+                    sortOptions: sorts,
+                    selectedSort: null,
+                    isSortDescending: false,
+                    onSortChanged: (_, descending) => selectedDescending = descending,
+                  ),
+                );
+              },
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SortBottomSheet), findsOneWidget);
+
+    final controlRect = tester.getRect(find.byType(SegmentedButton<bool>).hitTestable());
+    await tester.tapAt(controlRect.centerRight - const Offset(12, 0));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(selectedDescending, isTrue);
+    expect(find.byType(SortBottomSheet), findsNothing);
+  });
+
   testWidgets('preselected scrolled sort sheet with active mouse does not throw', (tester) async {
     const sorts = [
       MediaSort(key: 'titleSort', title: 'Title', defaultDirection: 'asc'),

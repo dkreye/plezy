@@ -168,9 +168,11 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
                         ButtonSegment(value: true, label: _SortDirectionIcon(upward: false)),
                       ],
                       selected: {_currentDescending},
+                      // Plezy+: without this a tap on the active arrow is swallowed; it confirms the direction.
+                      emptySelectionAllowed: true,
                       onSelectionChanged: isSelected
                           ? (Set<bool> newSelection) {
-                              _handleDirectionChange(sort, newSelection.first);
+                              _handleDirectionChange(sort, newSelection.firstOrNull ?? _currentDescending);
                             }
                           : null,
                     ),
