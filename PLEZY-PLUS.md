@@ -99,6 +99,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 ### Navigation
 - Die Suche steht in der Seitenleiste direkt unter „Start“ und in der unteren Leiste (Handy) direkt neben „Start“; der D-Pad-Fokus folgt derselben Reihenfolge.
 - Auf dem TV gibt es keine Zurück-Pfeile oben links; die Zurück-Taste der Fernbedienung übernimmt. Betrifft Film-/Serien-Details (samt Ladeansicht), Discover-Details, Wiedergabe, Sammlung, Person, „Alle anzeigen“, Playlist, Künstler, Album und Einstellungs-Unterseiten. ▲ im Infoblock der TV-Detailansicht bleibt dort stehen.
+- Sortierauswahl: Auch ein Tipp auf den schon aktiven Richtungspfeil bestätigt und schließt die Auswahl. Bei Bewertungen und Datumsangaben ist „absteigend“ voreingestellt, dort reagierte der Pfeil vorher nicht.
 
 ### Filter
 - Filter „Nicht zugeordnet“ für Film- und Serienbibliotheken auf Jellyfin+: Titel ohne ID irgendeiner Online-Datenbank, auch nicht über ein Plugin. Umgekehrt (ausschließen) zeigt er nur zugeordnete. Andere Jellyfin-Server ignorieren ihn.
