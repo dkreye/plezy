@@ -2307,11 +2307,17 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
       recentTitle: t.discover.recentlyAddedIn(library: libraryName),
       diagnostics: diagnostics,
     );
-    // Plezy+: home, which asks without the playback rows, stays short.
-    if (!includePlaybackHubs) return hubs;
+    // Plezy+: home, which asks without the playback rows, does without what
+    // was seen.
     final (standard, extra) = await (
       hubs,
-      _plezyLibraryHubs(libraryId, libraryName: libraryName, limit: limit, libraryKind: libraryKind),
+      _plezyLibraryHubs(
+        libraryId,
+        libraryName: libraryName,
+        limit: limit,
+        libraryKind: libraryKind,
+        includeSeen: includePlaybackHubs,
+      ),
     ).wait;
     return [...standard, ...extra];
   }
@@ -2326,6 +2332,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     String libraryId, {
     required String libraryName,
     required int limit,
+    required bool includeSeen,
     MediaKind? libraryKind,
   }) async {
     if (dialect != MediaBrowserDialect.jellyfin) return const [];
@@ -2373,6 +2380,7 @@ mixin _JellyfinBrowseMethods on _JellyfinClientInternals {
     }
 
     Future<List<Map<String, dynamic>>> seen() async {
+      if (!includeSeen) return const [];
       final items = await rows(isShow ? 'seenshows' : 'seen');
       return isShow ? items.where(started).toList() : items;
     }

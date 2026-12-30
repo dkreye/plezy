@@ -83,7 +83,8 @@ Bewertungen
 
 Bibliotheken und Suche
 - Jellyfin: Reihen "Zuletzt veröffentlicht", "Ungesehen" und "Zuletzt
-  gesehen" im Reiter "Empfohlen".
+  gesehen" im Reiter "Empfohlen", die ersten beiden auch auf der
+  Startseite. Dort nur Film- und Serienbibliotheken.
 - Jellyfin: Sammlungen zeigen nur Titel der geöffneten Bibliothek, die
   Suche findet auch Sammlungen.
 - Filter für Jellyfin+: Nicht zugeordnet, Duplikate, Auflösung,

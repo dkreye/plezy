@@ -715,9 +715,13 @@ class DataAggregationService {
     );
   }
 
+  static const _plexHomeKinds = {MediaKind.movie, MediaKind.show, MediaKind.clip, MediaKind.artist};
+
+  /// Plezy+: without home videos, music videos (#1476) and music.
+  static const _homeKinds = {MediaKind.movie, MediaKind.show};
+
   /// Per-library hub fetch for a single client. Filters to visible libraries
-  /// of [kinds] (movie/show/clip/artist by default — clip covers Jellyfin
-  /// musicvideos/homevideos, #1476; artist brings music rows to home) and
+  /// of [kinds] ([_plexHomeKinds] or [_homeKinds] by default) and
   /// concatenates the results. The rich-hub music append passes
   /// `{MediaKind.artist}` to fetch only what the global endpoint misses.
   ///
@@ -731,11 +735,12 @@ class DataAggregationService {
     Set<String>? hiddenLibraryKeys,
     required bool includePlaybackHubs,
     List<MediaLibrary>? libraries,
-    Set<MediaKind> kinds = const {MediaKind.movie, MediaKind.show, MediaKind.clip, MediaKind.artist},
+    Set<MediaKind>? kinds,
   }) async {
+    final wantedKinds = kinds ?? (client.capabilities.richHubs ? _plexHomeKinds : _homeKinds);
     final libs = libraries ?? await client.fetchLibraries();
     final visible = libs.where((l) {
-      if (!kinds.contains(l.kind)) return false;
+      if (!wantedKinds.contains(l.kind)) return false;
       if (l.hidden) return false;
       if (hiddenLibraryKeys != null && hiddenLibraryKeys.contains(l.globalKey)) return false;
       return true;

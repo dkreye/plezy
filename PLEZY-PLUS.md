@@ -74,7 +74,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Alle Infozeilen folgen derselben Reihenfolge: Jahr, Altersfreigabe, Laufzeit, (Auflösung usw.), eigene Bewertung, externe Bewertungen, Edition – TV-Detailzeile, TV-Kurzinfo, Detail-Kopf (Handy/Desktop, dort mit dem Knopf für die eigene Bewertung an dieser Stelle), Home-Hero, Listenansicht (auch Suchergebnisse) und Ordneransicht. Die Listenansicht zeigt dafür die Bewertungs-Badges statt der Produktionsfirma und blendet bei Platzmangel zuerst Bewertungen, dann Altersfreigabe und Laufzeit aus. Ausnahme ist die Kurzzeile unter Postern im Raster (Bewertung, Jahr, Laufzeit), damit die Bewertung nicht abgeschnitten wird.
 
 ### Reihen je Bibliothek (Jellyfin)
-- Der Reiter „Empfohlen“ zeigt bei Film- und Serienbibliotheken nach „Zuletzt hinzugefügt“ drei weitere Reihen: „Zuletzt veröffentlicht“, „Ungesehen“ und „Zuletzt gesehen“. Leere Reihen entfallen. Die Startseite zeigt je Bibliothek nur „Zuletzt hinzugefügt“.
+- Der Reiter „Empfohlen“ zeigt bei Film- und Serienbibliotheken nach „Zuletzt hinzugefügt“ drei weitere Reihen: „Zuletzt veröffentlicht“, „Ungesehen“ und „Zuletzt gesehen“. Leere Reihen entfallen. Die Startseite zeigt je Bibliothek „Zuletzt hinzugefügt“, „Zuletzt veröffentlicht“ und „Ungesehen“, und zwar nur für Film- und Serienbibliotheken, nicht für Heimvideos, Musikvideos und Musik.
 - „Zuletzt veröffentlicht“: Filme nach Erscheinungsdatum; bei Serien die neueste Folge je Serie nach Ausstrahlungsdatum.
 - „Ungesehen“: zufällige Auswahl. Sie wechselt bei jedem Start der App; bis dahin fällt nur Gesehenes heraus. Bei Serien nur solche, von denen noch keine Folge gesehen wurde.
 - „Zuletzt gesehen“: vollständig gesehene Filme; bei Serien die, von denen zuletzt eine Folge gesehen wurde.

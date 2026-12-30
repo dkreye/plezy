@@ -50,6 +50,20 @@ void main() {
     expect(queries.map((query) => query['ParentId']).toSet(), {'lib'});
   });
 
+  test('home gets the same rows without what was seen', () async {
+    final client = clientFor((query) => [_item(query['SortBy']!)]);
+    final hubs = await client.fetchLibraryHubs(
+      'lib',
+      libraryName: 'Lib',
+      limit: 3,
+      libraryKind: MediaKind.movie,
+      includePlaybackHubs: false,
+    );
+
+    expect(hubs.map((hub) => hub.id), ['library.lib.released', 'library.lib.unseen']);
+    expect(queries.map((query) => query['Filters']), isNot(contains('IsPlayed')));
+  });
+
   test('the unseen pick keeps its order and only loses what was seen', () async {
     var left = {'a', 'b', 'c'};
     var draws = 0;

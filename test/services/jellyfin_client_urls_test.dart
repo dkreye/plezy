@@ -4811,9 +4811,11 @@ void main() {
 
       await client.fetchLibraryHubs('lib-99', libraryName: 'Movies', limit: 12, includePlaybackHubs: false);
 
-      expect(captured.map((uri) => uri.path), ['/Users/user-1/Items/Latest']);
-      expect(captured.single.queryParameters['ParentId'], 'lib-99');
-      expect(captured.single.queryParameters['Limit'], '12');
+      // Plezy+: /Items for what was released recently and not seen yet.
+      expect(captured.map((uri) => uri.path).toSet(), {'/Users/user-1/Items/Latest', '/Items'});
+      final latest = captured.singleWhere((uri) => uri.path == '/Users/user-1/Items/Latest');
+      expect(latest.queryParameters['ParentId'], 'lib-99');
+      expect(latest.queryParameters['Limit'], '12');
     });
   });
 

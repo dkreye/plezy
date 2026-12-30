@@ -1363,6 +1363,7 @@ void main() {
               activeLatest--;
             }
           }
+          if (req.url.path == '/Items') return _json({'Items': const <Object>[]});
           return http.Response('unexpected request', 500);
         }),
       );
@@ -1423,6 +1424,7 @@ void main() {
               _ => http.Response('mixed latest should not be requested', 500),
             };
           }
+          if (req.url.path == '/Items') return _json({'Items': const <Object>[]});
           return http.Response('unexpected request', 500);
         }),
       );
@@ -1446,7 +1448,7 @@ void main() {
       );
     });
 
-    test('per-library home rows include clip and music libraries and skip photo (#1476)', () async {
+    test('Plezy+: per-library home rows only come from movie and show libraries', () async {
       final captured = <Uri>[];
 
       final client = JellyfinClient.forTesting(
@@ -1457,6 +1459,7 @@ void main() {
             return _json({
               'Items': [
                 {'Id': 'movies', 'Name': 'Movies', 'CollectionType': 'movies'},
+                {'Id': 'shows', 'Name': 'Shows', 'CollectionType': 'tvshows'},
                 {'Id': 'mv', 'Name': 'Music Videos', 'CollectionType': 'musicvideos'},
                 {'Id': 'home-vids', 'Name': 'Home Videos', 'CollectionType': 'homevideos'},
                 {'Id': 'music', 'Name': 'Music', 'CollectionType': 'music'},
@@ -1472,27 +1475,16 @@ void main() {
                   {'Id': 'movie-1', 'Type': 'Movie', 'Name': 'Latest Movie'},
                 ],
               }),
-              'mv' => _json({
+              'shows' => _json({
                 'Items': [
-                  {'Id': 'mv-1', 'Type': 'MusicVideo', 'Name': 'Latest Music Video'},
-                ],
-              }),
-              'home-vids' => _json({
-                'Items': [
-                  {'Id': 'vid-1', 'Type': 'Video', 'Name': 'Latest Home Video'},
-                ],
-              }),
-              'music' => _json({
-                'Items': [
-                  {'Id': 'album-1', 'Type': 'MusicAlbum', 'Name': 'Latest Album'},
+                  {'Id': 'show-1', 'Type': 'Series', 'Name': 'Latest Show'},
                 ],
               }),
               _ => http.Response('latest should not be requested for $parentId', 500),
             };
           }
-          // Music library's played-track rows — empty so only the Latest
-          // Albums hub survives.
-          if (req.url.path == '/Items' && req.url.queryParameters['Filters'] == 'IsPlayed') {
+          // The other rows stay empty and are left out.
+          if (req.url.path == '/Items') {
             return _json({'Items': const <Object>[]});
           }
           return http.Response('unexpected request', 500);
@@ -1505,31 +1497,17 @@ void main() {
       final hubs = result.hubs;
 
       expect(result.succeededServerIds, {'srv-1'});
-      expect(hubs.map((h) => h.identifier), [
-        'library.movies.recent',
-        'library.mv.recent',
-        'library.home-vids.recent',
-        'library.music.latestalbums',
-      ]);
-      expect(hubs[1].items.single.kind, MediaKind.clip);
-      expect(hubs[3].items.single.kind, MediaKind.album);
+      expect(hubs.map((h) => h.identifier), ['library.movies.recent', 'library.shows.recent']);
       expect(
         captured.where((uri) => uri.path == '/Users/user-1/Items/Latest').map((uri) => uri.queryParameters['ParentId']),
-        ['movies', 'mv', 'home-vids', 'music'],
+        ['movies', 'shows'],
       );
       expect(
         captured.where((uri) => uri.path == '/Items' && uri.queryParameters['Filters'] == 'IsPlayed'),
         isEmpty,
-        reason: 'the home screen excludes playback-derived music rows',
+        reason: 'the home screen excludes playback-derived rows',
       );
-      // Music Latest returns album FOLDER dtos — count/user-data fields would
-      // each cost a recursive per-album COUNT query (#1552).
-      final musicLatest = captured.singleWhere(
-        (uri) => uri.path == '/Users/user-1/Items/Latest' && uri.queryParameters['ParentId'] == 'music',
-      );
-      expect(musicLatest.queryParameters['Fields'], 'PremiereDate,OriginalTitle,SortName,DateCreated');
-      expect(musicLatest.queryParameters['EnableUserData'], 'false');
-      // Video Latest rows carry the same risk: `/Items/Latest` groups a TV
+      // Video Latest rows are costly: `/Items/Latest` groups a TV
       // library by series, so the rows are Series FOLDER dtos and the count
       // fields cost a per-row COUNT each (#1784). Watch state survives via
       // UserData.UnplayedItemCount, so the hub row set asks for neither.
@@ -1546,7 +1524,7 @@ void main() {
           return _json({
             'Items': [
               {'Id': 'movies', 'Name': 'Movies', 'CollectionType': 'movies'},
-              {'Id': 'music', 'Name': 'Music', 'CollectionType': 'music'},
+              {'Id': 'shows', 'Name': 'Shows', 'CollectionType': 'tvshows'},
             ],
           });
         }
@@ -1554,10 +1532,11 @@ void main() {
           final parentId = req.url.queryParameters['ParentId'];
           return _json({
             'Items': [
-              {'Id': 'latest-$parentId', 'Type': parentId == 'music' ? 'MusicAlbum' : 'Movie', 'Name': 'Latest'},
+              {'Id': 'latest-$parentId', 'Type': parentId == 'shows' ? 'Series' : 'Movie', 'Name': 'Latest'},
             ],
           });
         }
+        if (req.url.path == '/Items') return _json({'Items': const <Object>[]});
         return http.Response('unexpected request', 500);
       }
 
@@ -1579,17 +1558,17 @@ void main() {
           MediaLibrary(id: id, backend: MediaBackend.jellyfin, title: id, serverId: ServerId(serverId));
       // Interleaved across servers and against each server's own view order.
       sortMediaHubsByLibraryOrder(hubs, [
-        library('emby', 'music'),
+        library('emby', 'shows'),
         library('jellyfin', 'movies'),
         library('emby', 'movies'),
-        library('jellyfin', 'music'),
+        library('jellyfin', 'shows'),
       ]);
 
       expect(hubs.map((hub) => '${hub.serverId} ${hub.identifier}'), [
-        'emby library.music.latestalbums',
+        'emby library.shows.recent',
         'jellyfin library.movies.recent',
         'emby library.movies.recent',
-        'jellyfin library.music.latestalbums',
+        'jellyfin library.shows.recent',
       ]);
     });
 
@@ -1633,6 +1612,11 @@ void main() {
         'library.music.recentlyplayed',
         'library.music.mostplayed',
       ]);
+      // Music Latest returns album FOLDER dtos — count/user-data fields would
+      // each cost a recursive per-album COUNT query (#1552).
+      final latest = captured.singleWhere((uri) => uri.path == '/Users/user-1/Items/Latest');
+      expect(latest.queryParameters['Fields'], 'PremiereDate,OriginalTitle,SortName,DateCreated');
+      expect(latest.queryParameters['EnableUserData'], 'false');
       final playedQueries = captured
           .where((uri) => uri.path == '/Items' && uri.queryParameters['Filters'] == 'IsPlayed')
           .toList();
