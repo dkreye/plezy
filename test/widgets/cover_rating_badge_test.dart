@@ -62,23 +62,23 @@ void main() {
     final badge = tester.getRect(
       find.descendant(of: find.byType(CoverRatingBadge), matching: find.byType(DecoratedBox)),
     );
-    expect(badge.left - cover.left, 6);
-    expect(cover.bottom - badge.bottom, 6);
+    expect(badge.left - cover.left, closeTo(5.22, 0.001));
+    expect(cover.bottom - badge.bottom, closeTo(5.22, 0.001));
   });
 
-  testWidgets('is a third smaller on a TV, but stays readable', (tester) async {
+  testWidgets('is smaller on a TV, but stays readable', (tester) async {
     double? fontSize() => tester.widget<Text>(find.text('9')).style?.fontSize;
     final rated = movie.copyWith(userRating: 9);
 
     await pump(tester, rated, width: 140);
-    expect(fontSize(), 15);
+    expect(fontSize(), closeTo(13.05, 0.001));
 
     TvDetectionService.setForceTVSync(true);
     addTearDown(() => TvDetectionService.setForceTVSync(false));
     await pump(tester, rated, width: 141);
-    expect(fontSize(), closeTo(10, 0.001));
+    expect(fontSize(), closeTo(8.7, 0.001));
     await pump(tester, rated, width: 90);
-    expect(fontSize(), 9);
+    expect(fontSize(), 8);
   });
 
   testWidgets('shows nothing without a rating or when switched off', (tester) async {

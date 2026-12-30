@@ -69,7 +69,7 @@ Der Branch besteht aus drei Commits auf der Basis:
 - „Besetzung“ und „Crew“ tragen in Filmdetails und Filmografie dieselben Symbole wie die TV-Reihen; die Abschnittsüberschriften der Filmdetails sehen aus wie die übrigen Reihen.
 - Personenkarten sind beschriftet wie Filmkarten (Name 13 halbfett, Rolle 11 gedämpft, eine Namenszeile), auf Handy und TV.
 - Reihenabstände: Besetzung und Crew im Rhythmus der übrigen Reihen; auf TV in den Filmdetails einheitlich 6 Punkte unter jeder Reihe.
-- Der Gesehen-Haken ist 20 statt 24 Punkte groß, auf TV drei Viertel davon (15).
+- Der Gesehen-Haken ist 18 statt 24 Punkte groß, auf TV rund drei Viertel davon (13).
 - Die Symbole der Reihen in den Filmdetails richten sich nach der Art der Reihe: Editionen Schere, Sammlungen Bibliothek, „Ähnlich“ Sterne, „Mehr mit …“ Person.
 - Alle Infozeilen folgen derselben Reihenfolge: Jahr, Altersfreigabe, Laufzeit, (Auflösung usw.), eigene Bewertung, externe Bewertungen, Edition – TV-Detailzeile, TV-Kurzinfo, Detail-Kopf (Handy/Desktop, dort mit dem Knopf für die eigene Bewertung an dieser Stelle), Home-Hero, Listenansicht (auch Suchergebnisse) und Ordneransicht. Die Listenansicht zeigt dafür die Bewertungs-Badges statt der Produktionsfirma und blendet bei Platzmangel zuerst Bewertungen, dann Altersfreigabe und Laufzeit aus. Ausnahme ist die Kurzzeile unter Postern im Raster (Bewertung, Jahr, Laufzeit), damit die Bewertung nicht abgeschnitten wird.
 

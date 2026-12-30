@@ -116,8 +116,8 @@ class CoverRatingBadge extends StatelessWidget {
     // Drawn for a cover 104 wide, and at most as large as the rating on the TV
     // detail page. A TV draws it at two thirds, but never too small to read.
     // The gap stays above the progress bar.
-    final phoneScale = size.isFinite ? (size / 104).clamp(0.9, 1.25) : 1.0;
-    final scale = PlatformDetector.isTV() ? max(phoneScale * 2 / 3, 0.75) : phoneScale;
+    final phoneScale = 0.87 * (size.isFinite ? (size / 104).clamp(0.9, 1.25) : 1.0);
+    final scale = PlatformDetector.isTV() ? max(phoneScale * 2 / 3, 2 / 3) : phoneScale;
     return Align(
       alignment: Alignment.bottomLeft,
       child: Container(
