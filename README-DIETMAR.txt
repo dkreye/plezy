@@ -81,6 +81,11 @@ Bewertungen
 - Jellyfin+: IMDb und Rotten Tomatoes, Sortieren und Filtern nach eigener
   und NFO-Bewertung.
 
+Mehrteilige Videos (pt1, pt2 ...)
+- Jellyfin+: Alle Teile laufen wie ein Video, mit gemeinsamer Zeitleiste,
+  Fortsetzen und Springen über alle Teile. Auch beim Download.
+- Mit einem normalen Jellyfin-Server spielt nur der erste Teil.
+
 Bibliotheken und Suche
 - Jellyfin: Reihen "Zuletzt veröffentlicht", "Ungesehen" und "Zuletzt
   gesehen" im Reiter "Empfohlen", die ersten beiden auch auf der

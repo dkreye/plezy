@@ -143,6 +143,10 @@ Der Branch besteht aus drei Commits auf der Basis:
 - Die Versionsauswahl (Wiedergabe, Download, Watch Together) zeigt statt der technischen Angaben den Versionsnamen aus dem Dateinamen: den Teil nach dem letzten „ - “ ohne Endung („Buddy Buddy (1981) - 528p.mkv“ → „528p“, auch Sprachkürzel wie „en“).
 - Nur bei mehreren Versionen und nur, wenn jede Version einen eigenen, unterschiedlichen Namen ergibt; sonst bleiben die technischen Angaben. Benutzer mit eingeschränktem Zugriff bekommen von Plex keine Dateipfade und sehen ebenfalls die Technik.
 
+### Mehrteilige Videos
+- Mit Jellyfin+ laufen alle Teile eines Videos („… - pt1.mkv“, „… - pt2.mkv“) wie eines: gemeinsame Zeitleiste und Laufzeit, automatischer Wechsel zum nächsten Teil, Fortsetzen und Springen über alle Teile, Vorschaubilder je Teil. Download und externer Player nutzen ebenfalls alle Teile bzw. den passenden. Technik ist die vorhandene für Plex (`MediaPartTimeline`), die Teile liefert der Server in `MediaSources[].AdditionalParts`.
+- Kapitel und überspringbare Abschnitte kommen nur aus dem ersten Teil. Ein normaler Jellyfin-Server nennt die Teile nicht, dort spielt nur der erste.
+
 ### Dateiinformationen
 - Die Dateiinformationen zeigen über den Versionen die Beschriftungen des Eintrags (Plex-`Label`, bei Emby/Jellyfin `Tags`).
 

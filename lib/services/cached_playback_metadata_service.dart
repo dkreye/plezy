@@ -38,6 +38,7 @@ class CachedPlaybackMetadataService {
           itemId,
           backend: backend,
           mediaIndex: mediaIndex,
+          position: position,
         ),
       };
     } catch (e) {
@@ -132,6 +133,7 @@ class CachedPlaybackMetadataService {
     String itemId, {
     required MediaBackend backend,
     required int mediaIndex,
+    Duration? position,
   }) async {
     final resolved = await _jellyfinRawItem(cacheServerId, itemId, backend: backend);
     final raw = resolved.raw;
@@ -145,6 +147,7 @@ class CachedPlaybackMetadataService {
       chapters: raw['Chapters'],
       trickplay: raw['Trickplay'],
       mediaIndex: index,
+      position: position,
     );
   }
 

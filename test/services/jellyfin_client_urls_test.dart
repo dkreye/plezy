@@ -909,6 +909,90 @@ void main() {
       );
     });
 
+    group('a version stacked across several files', () {
+      // 50 and 40 minutes
+      Map<String, dynamic> file(String id, int minutes, String language) => {
+        'Id': id,
+        'Container': 'mkv',
+        'RunTimeTicks': minutes * 600000000,
+        'DefaultAudioStreamIndex': 1,
+        'MediaStreams': [
+          {'Index': 0, 'Type': 'Video'},
+          {'Index': 1, 'Type': 'Audio', 'Codec': 'aac', 'Language': language},
+        ],
+      };
+      final routes = {
+        '/Users/user-1/Items/item-1': {
+          'Id': 'item-1',
+          'Type': 'Movie',
+          'Name': 'Movie',
+          'RunTimeTicks': 90 * 600000000,
+          'MediaSources': [
+            {
+              ...file('item-1', 50, 'eng'),
+              'AdditionalParts': [file('pt2', 40, 'ger')],
+            },
+          ],
+        },
+        '/Items/item-1/PlaybackInfo': {
+          'MediaSources': [file('item-1', 50, 'eng')],
+        },
+        '/Items/pt2/PlaybackInfo': {
+          'MediaSources': [file('pt2', 40, 'ger')],
+        },
+      };
+      final movie = testMediaItem(
+        id: 'item-1',
+        backend: MediaBackend.jellyfin,
+        kind: MediaKind.movie,
+        serverId: 'srv-1',
+      );
+
+      Future<PlaybackInitializationResult> playFrom(JellyfinClient client, Duration? position) =>
+          client.getPlaybackInitialization(
+            PlaybackInitializationOptions(metadata: movie, selectedMediaIndex: 0, startPosition: position),
+          );
+
+      test('plays the file holding the start position', () async {
+        final client = _routedClient(routes).client;
+
+        final first = await playFrom(client, null);
+        expect(Uri.parse(first.videoUrl!).path, '/Videos/item-1/stream');
+        expect(first.mediaInfo?.partTimeline?.currentIndex, 0);
+        expect(first.mediaInfo?.partTimeline?.duration, const Duration(minutes: 90));
+
+        final second = await playFrom(client, const Duration(minutes: 55));
+        final url = Uri.parse(second.videoUrl!);
+        expect(url.path, '/Videos/pt2/stream');
+        expect(url.queryParameters['MediaSourceId'], 'pt2');
+        expect(second.mediaInfo?.partTimeline?.currentIndex, 1);
+        expect(second.mediaInfo?.partTimeline?.current.start, const Duration(minutes: 50));
+        expect(second.mediaInfo?.audioTracks.single.languageCode, 'ger');
+        expect(second.mediaInfo?.mediaSourceId, 'item-1', reason: 'progress and version stay with the item');
+      });
+
+      test('hands an external player the file holding the position', () async {
+        final client = _routedClient(routes).client;
+        final target = await client.resolveExternalPlayback(movie, position: const Duration(minutes: 55));
+        expect(Uri.parse(target!.url).path, startsWith('/Videos/pt2/stream'));
+        expect(target.partTimeline?.current.start, const Duration(minutes: 50));
+      });
+
+      test('downloads every file', () async {
+        final resolution = await _routedClient(routes).client.resolveDownload(movie);
+        expect(Uri.parse(resolution.videoUrl!).path, '/Videos/item-1/stream');
+        expect(Uri.parse(resolution.additionalParts.single.url).path, '/Videos/pt2/stream');
+      });
+
+      test('lists every file as a part of the version', () async {
+        final item = await _routedClient(routes).client.fetchItem('item-1');
+        expect(item?.mediaVersions?.single.parts.map((part) => (part.id, part.durationMs)), [
+          ('item-1', 3000000),
+          ('pt2', 2400000),
+        ]);
+      });
+    });
+
     test('getPlaybackInitialization uses static playback after non-authentication negotiation failures', () async {
       final cases = <(String, Future<http.Response> Function(http.Request))>[
         ('server error', (_) async => http.Response('{}', 500, headers: {'content-type': 'application/json'})),

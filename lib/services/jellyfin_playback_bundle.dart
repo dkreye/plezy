@@ -1,4 +1,6 @@
+import '../media/media_part_timeline.dart';
 import '../media/media_version.dart';
+import 'jellyfin_media_info_mapper.dart';
 
 /// Bundle returned by [JellyfinClient.fetchPlaybackBundle].
 ///
@@ -47,6 +49,14 @@ class JellyfinPlaybackBundle {
     this.selectedSourceIndex = 0,
     this.trickplay,
   });
+
+  /// Source id and container of the file [timeline] has open, for a version
+  /// stacked across several files. Without one that of the version itself.
+  ({String? sourceId, String? container}) fileOf(MediaPartTimeline? timeline) {
+    if (timeline == null || timeline.currentIndex == 0) return (sourceId: selectedSourceId, container: container);
+    final file = jellyfinSourceFile(selectedSource, timeline);
+    return (sourceId: timeline.current.partId, container: file['Container'] as String?);
+  }
 
   /// Source id to pin in playback/download URLs, or null when the server did
   /// not name one. Never synthesize an id here: Jellyfin compares

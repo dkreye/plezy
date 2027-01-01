@@ -28,12 +28,26 @@ Map<String, dynamic>? jellyfinFirstVideoStream(Object? streams) {
   return null;
 }
 
+/// The files after the first of a `MediaSource` stacked across several.
+///
+/// Only Jellyfin+ lists them, and only there a position reported for the item
+/// counts across all of its files. Elsewhere just the first file plays.
+List<Map<String, dynamic>> jellyfinAdditionalParts(Map<String, dynamic> source) {
+  final parts = source['AdditionalParts'];
+  return [
+    if (parts is List)
+      for (final part in parts)
+        if (part is Map<String, dynamic>) part,
+  ];
+}
+
 MediaVersion jellyfinMediaSourceToVersion(
   Map<String, dynamic> source, {
   required String versionId,
   required String partId,
   String? streamPath,
   List<MediaStream> streams = const [],
+  List<MediaStream> Function(Map<String, dynamic> file)? streamsOf,
   bool includePartDuration = false,
   bool requireParsedVideoStreamForDimensions = false,
   String? name,
@@ -65,6 +79,15 @@ MediaVersion jellyfinMediaSourceToVersion(
         durationMs: includePartDuration ? jellyfinTicksToMs(source['RunTimeTicks']) : null,
         streams: streams,
       ),
+      for (final file in jellyfinAdditionalParts(source))
+        MediaPart(
+          id: file['Id'] as String? ?? '',
+          file: file['Path'] as String?,
+          sizeBytes: flexibleInt(file['Size']),
+          container: file['Container'] as String?,
+          durationMs: includePartDuration ? jellyfinTicksToMs(file['RunTimeTicks']) : null,
+          streams: streamsOf?.call(file) ?? const [],
+        ),
     ],
     name: name,
   );
@@ -596,6 +619,7 @@ class JellyfinMappers {
           partId: id,
           streamPath: '/Videos/${_segment(id)}/stream',
           streams: streams,
+          streamsOf: (file) => _mediaStreams(file['MediaStreams'], source: file),
           includePartDuration: true,
           requireParsedVideoStreamForDimensions: true,
           name: src['Name'] as String?,

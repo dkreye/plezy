@@ -1,4 +1,6 @@
 import '../media/chapter_marker_classifier.dart';
+import '../media/media_part.dart';
+import '../media/media_part_timeline.dart';
 import '../media/media_version.dart';
 import '../media/media_source_info.dart';
 import '../utils/jellyfin_time.dart';
@@ -22,20 +24,29 @@ import 'jellyfin_mappers.dart';
 /// Parsed defensively because two shapes appear in the wild: a flat
 /// `Map<resolutionKey, info>` (per Jellyfin OpenAPI) and a nested
 /// `Map<sourceId, Map<resolutionKey, info>>` (Streamyfin reports this).
+///
+/// A [source] stacked across several files maps the one holding [position]
+/// (item time), see [jellyfinPartTimeline]: tracks and picture are that
+/// file's, everything else belongs to the version. [negotiated] is what
+/// PlaybackInfo answered for that file and replaces its entry in [source].
 MediaSourceInfo jellyfinMediaSourceToMediaSourceInfo(
   Map<String, dynamic> source, {
   Object? chapters,
   Object? trickplay,
   int? mediaIndex,
+  Duration? position,
+  Map<String, dynamic>? negotiated,
 }) {
-  final rawStreams = source['MediaStreams'];
+  final partTimeline = jellyfinPartTimeline(source, position: position);
+  final file = negotiated ?? jellyfinSourceFile(source, partTimeline);
+  final rawStreams = file['MediaStreams'];
   final parsedStreams = walkStreams(rawStreams is List ? rawStreams : null, const JellyfinFileInfoStreamReader());
   // partId stays null for Jellyfin because Plex's `/library/parts/{id}`
   // select-stream endpoint has no Jellyfin equivalent. Jellyfin track
   // persistence is driven by `/Sessions/Playing/Progress` stream indexes.
   const int? partId = null;
-  final defaultAudioStreamIndex = flexibleInt(source['DefaultAudioStreamIndex']);
-  final defaultSubtitleStreamIndex = flexibleInt(source['DefaultSubtitleStreamIndex']);
+  final defaultAudioStreamIndex = flexibleInt(file['DefaultAudioStreamIndex']);
+  final defaultSubtitleStreamIndex = flexibleInt(file['DefaultSubtitleStreamIndex']);
   final audioTracks = _withDefaultAudioSelection(parsedStreams.audioTracks, defaultAudioStreamIndex);
   final subtitleTracks = _withDefaultSubtitleSelection(parsedStreams.subtitleTracks, defaultSubtitleStreamIndex);
 
@@ -68,14 +79,35 @@ MediaSourceInfo jellyfinMediaSourceToMediaSourceInfo(
     subtitleTracks: subtitleTracks,
     chapters: mappedChapters,
     partId: partId,
-    displayCriteria: jellyfinDisplayCriteriaFromStream(source, parsedStreams.videoStream),
+    displayCriteria: jellyfinDisplayCriteriaFromStream(file, parsedStreams.videoStream),
     mediaSourceId: mediaSourceId,
     mediaIndex: mediaIndex,
+    partIndex: partTimeline?.currentIndex,
+    partTimeline: partTimeline,
     defaultAudioStreamIndex: defaultAudioStreamIndex,
     defaultSubtitleStreamIndex: defaultSubtitleStreamIndex,
     trickplayByWidth: trickplayByWidth,
     videoAspectRatio: videoAspectRatio,
   );
+}
+
+/// The timeline of a `MediaSource` stacked across several files, opened at the
+/// one holding [position]. Null for a single file.
+MediaPartTimeline? jellyfinPartTimeline(Map<String, dynamic> source, {Duration? position}) {
+  final parts = [
+    for (final file in [source, ...jellyfinAdditionalParts(source)])
+      MediaPart(id: file['Id'] as String? ?? '', durationMs: jellyfinTicksToMs(file['RunTimeTicks'])),
+  ];
+  final timeline = MediaPartTimeline.fromParts(parts);
+  return timeline == null || position == null
+      ? timeline
+      : MediaPartTimeline.fromParts(parts, currentIndex: timeline.indexAt(position));
+}
+
+/// The file of [source] that [timeline] has open.
+Map<String, dynamic> jellyfinSourceFile(Map<String, dynamic> source, MediaPartTimeline? timeline) {
+  final index = timeline?.currentIndex ?? 0;
+  return index == 0 ? source : jellyfinAdditionalParts(source)[index - 1];
 }
 
 List<MediaAudioTrack> _withDefaultAudioSelection(List<MediaAudioTrack> tracks, int? defaultStreamIndex) {

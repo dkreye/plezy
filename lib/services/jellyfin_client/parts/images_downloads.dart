@@ -46,9 +46,53 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
       return DownloadResolution(videoUrl: audioUrl, mediaSourceId: selectedSourceId, externalSubtitles: const []);
     }
 
+    final file = await _resolveFileDownload(
+      item.id,
+      container: bundle?.container,
+      pinnedSourceId: bundle?.pinnedSourceId,
+      selectedSourceId: selectedSourceId,
+      mediaIndex: mediaIndex,
+    );
+    final timeline = bundle == null ? null : jellyfinPartTimeline(bundle.selectedSource);
+    if (timeline == null) return file;
+
+    // A stacked version downloads every file. Each further one is an item of
+    // its own to the streaming endpoints.
+    final additionalParts = <DownloadPartResolution>[];
+    var externalSubtitlesResolved = file.externalSubtitlesResolved;
+    for (final part in jellyfinAdditionalParts(bundle!.selectedSource)) {
+      final partId = part['Id'] as String? ?? '';
+      if (partId.isEmpty) throw StateError('A part of the Jellyfin download source is unavailable');
+      final partFile = await _resolveFileDownload(
+        partId,
+        container: part['Container'] as String?,
+        pinnedSourceId: partId,
+        selectedSourceId: partId,
+      );
+      additionalParts.add(
+        DownloadPartResolution(url: partFile.videoUrl!, externalSubtitles: partFile.externalSubtitles),
+      );
+      externalSubtitlesResolved = externalSubtitlesResolved && partFile.externalSubtitlesResolved;
+    }
+    return DownloadResolution(
+      videoUrl: file.videoUrl,
+      mediaSourceId: file.mediaSourceId,
+      externalSubtitles: file.externalSubtitles,
+      externalSubtitlesResolved: externalSubtitlesResolved,
+      additionalParts: additionalParts,
+    );
+  }
+
+  Future<DownloadResolution> _resolveFileDownload(
+    String itemId, {
+    required String? container,
+    required String? pinnedSourceId,
+    required String? selectedSourceId,
+    int mediaIndex = 0,
+  }) async {
     // Direct-stream the selected original file. Jellyfin's `Static=true`
     // skips the transcoder so the byte-for-byte source lands on disk.
-    final videoUrl = buildDirectStreamUrl(item.id, container: bundle?.container, mediaSourceId: bundle?.pinnedSourceId);
+    final videoUrl = buildDirectStreamUrl(itemId, container: container, mediaSourceId: pinnedSourceId);
 
     // External subtitle sidecars are listed in the per-source MediaStreams.
     // PlaybackInfo gives us the canonical view including DeliveryUrl when
@@ -58,7 +102,7 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
     final subtitles = <DownloadSubtitleSpec>[];
     Map<String, dynamic> playbackInfo;
     try {
-      playbackInfo = await getPlaybackInfo(item.id, mediaSourceId: selectedSourceId);
+      playbackInfo = await getPlaybackInfo(itemId, mediaSourceId: selectedSourceId);
     } catch (error, stackTrace) {
       if (!_canUseJellyfinStaticStreamFallback(error)) rethrow;
       appLogger.w(
@@ -85,7 +129,7 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
       appLogger.w('Jellyfin download subtitle enrichment returned an invalid source id; using the static stream');
       return DownloadResolution(videoUrl: videoUrl, mediaSourceId: selectedSourceId, externalSubtitlesResolved: false);
     }
-    final subtitleMediaSourceId = rawMediaSourceId as String? ?? item.id;
+    final subtitleMediaSourceId = rawMediaSourceId as String? ?? itemId;
     for (final raw in streams) {
       if (raw is! Map<String, dynamic>) continue;
       if (raw['Type'] != 'Subtitle') continue;
@@ -99,7 +143,7 @@ mixin _JellyfinImageDownloadMethods on _JellyfinClientInternals {
       final url = _withApiKey(
         delivery != null && delivery.isNotEmpty
             ? delivery
-            : '/Videos/${_segment(item.id)}/${_segment(subtitleMediaSourceId)}/Subtitles/$index/$streamFile',
+            : '/Videos/${_segment(itemId)}/${_segment(subtitleMediaSourceId)}/Subtitles/$index/$streamFile',
       );
       subtitles.add(
         DownloadSubtitleSpec(

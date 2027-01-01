@@ -10,11 +10,11 @@ part 'media_part.g.dart';
 /// DVD/BluRay rips as several parts of one version, which play as one item
 /// timeline (`MediaPartTimeline`).
 ///
-/// Jellyfin and Emby items always map to a single part per media source.
-/// Those servers model a split file as separate hidden items (`PartCount`,
-/// `/Videos/{id}/AdditionalParts`) that each keep their own progress and
-/// watched state; the app does not follow them, so only the first file
-/// plays there.
+/// Jellyfin and Emby model a split file as separate hidden items
+/// (`PartCount`, `/Videos/{id}/AdditionalParts`) that each keep their own
+/// progress and watched state, so only the first file plays there. Jellyfin+
+/// counts progress across all files and lists them in the media source, which
+/// makes them the parts of one version here as well.
 @JsonSerializable(includeIfNull: false)
 class MediaPart {
   /// Backend-opaque part identifier.

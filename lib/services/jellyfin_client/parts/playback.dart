@@ -150,14 +150,43 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       return service;
     }
 
+    // A stacked version previews every file: the seek bar spans the item.
+    final timeline = mediaSource.partTimeline;
+    if (timeline != null) {
+      final sources = await Future.wait([
+        _trickplayPreview(item.id, mediaSource),
+        for (final part in timeline.parts.skip(1)) _partTrickplayPreview(part.partId),
+      ]);
+      if (sources.every((source) => source == null)) return null;
+      return StackedScrubPreviewSource(timeline: timeline, sources: sources);
+    }
+    return _trickplayPreview(item.id, mediaSource);
+  }
+
+  Future<ScrubPreviewSource?> _trickplayPreview(String itemId, MediaSourceInfo mediaSource) async {
     final manifest = mediaSource.trickplayByWidth;
     if (manifest == null || manifest.isEmpty) return null;
     return JellyfinTrickplayService.create(
       client: this as JellyfinClient,
-      itemId: item.id,
+      itemId: itemId,
       mediaSourceId: mediaSource.mediaSourceId,
       manifest: manifest,
     );
+  }
+
+  /// The manifest of a further file is on the hidden item it has of its own.
+  Future<ScrubPreviewSource?> _partTrickplayPreview(String partId) async {
+    try {
+      final bundle = await fetchPlaybackBundle(partId);
+      if (bundle == null) return null;
+      return await _trickplayPreview(
+        partId,
+        jellyfinMediaSourceToMediaSourceInfo(bundle.selectedSource, trickplay: bundle.trickplay),
+      );
+    } catch (e, st) {
+      appLogger.w('Trickplay load failed for part $partId', error: e, stackTrace: st);
+      return null;
+    }
   }
 
   /// Fetch Emby's scrub-preview BIF for [itemId], failing once the body exceeds
@@ -273,9 +302,17 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       chapters: bundle.chapters,
       trickplay: bundle.trickplay,
       mediaIndex: bundle.selectedSourceIndex,
+      position: options.startPosition,
     );
-    var effectiveSourceId = bundle.selectedSourceId;
-    var effectiveContainer = bundle.container;
+    // Every further file of a stacked version is an item of its own to the
+    // streaming endpoints. Progress stays with [metadata] and item time.
+    final partTimeline = mediaInfo.partTimeline;
+    final file = bundle.fileOf(partTimeline);
+    final fileItemId = partTimeline == null || partTimeline.currentIndex == 0
+        ? metadata.id
+        : partTimeline.current.partId;
+    var effectiveSourceId = file.sourceId;
+    var effectiveContainer = file.container;
 
     String? videoUrl;
     String? playSessionId;
@@ -330,7 +367,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         // Non-original audio presets always carry a bitrate by construction.
         ? audioPreset.bitrateKbps! * 1000
         : (preset.videoBitrateKbps ?? 100_000) * 1000;
-    final resumeOffsetMs = metadata.viewOffsetMs;
+    final resumeOffsetMs = partTimeline == null
+        ? metadata.viewOffsetMs
+        : ((options.startPosition ?? Duration.zero) - partTimeline.current.start).inMilliseconds;
     final int? transcodeStartTimeTicks = !wantsOriginal && resumeOffsetMs != null && resumeOffsetMs > 0
         ? msToJellyfinTicks(resumeOffsetMs)
         : null;
@@ -338,9 +377,9 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     Map<String, dynamic>? chosenSource;
     try {
       negotiation = await getPlaybackInfo(
-        metadata.id,
+        fileItemId,
         maxStreamingBitrate: maxStreamingBitrate,
-        mediaSourceId: bundle.selectedSourceId,
+        mediaSourceId: file.sourceId,
         startTimeTicks: transcodeStartTimeTicks,
         audioStreamIndex: requestedAudioStreamId,
         subtitleStreamIndex: requestedSubtitleStreamId,
@@ -351,7 +390,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         // delivered as a file - the one case where the client genuinely holds it.
         burnSubtitles: !wantsOriginal && !requestedSubtitleIsExternalFile,
       );
-      chosenSource = _selectNegotiatedMediaSource(negotiation['MediaSources'], bundle.selectedSourceId);
+      chosenSource = _selectNegotiatedMediaSource(negotiation['MediaSources'], file.sourceId);
     } catch (error, stackTrace) {
       if (!_canUseJellyfinStaticStreamFallback(error)) {
         Error.throwWithStackTrace(classifyPlaybackFailure(error), stackTrace);
@@ -373,10 +412,12 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
       if (negotiatedContainer is String) effectiveContainer = negotiatedContainer;
       if (chosenSource['MediaStreams'] is List) {
         mediaInfo = jellyfinMediaSourceToMediaSourceInfo(
-          chosenSource,
+          partTimeline == null ? chosenSource : bundle.selectedSource,
           chapters: bundle.chapters,
           trickplay: bundle.trickplay,
           mediaIndex: bundle.selectedSourceIndex,
+          position: options.startPosition,
+          negotiated: partTimeline == null ? null : chosenSource,
         );
       }
 
@@ -420,7 +461,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     final subtitleSidecars = isTrack
         ? const <PlaybackSubtitleSidecar>[]
         : _buildExternalSubtitles(
-            metadata.id,
+            fileItemId,
             effectiveSourceId,
             mediaInfo,
             isTranscoding: isTranscoding,
@@ -434,7 +475,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     final pinnedSourceId = _normalizedSourceId(effectiveSourceId);
     videoUrl ??= isTrack
         ? buildAudioDirectStreamUrl(metadata.id, container: effectiveContainer, mediaSourceId: pinnedSourceId)
-        : buildDirectStreamUrl(metadata.id, container: effectiveContainer, mediaSourceId: pinnedSourceId);
+        : buildDirectStreamUrl(fileItemId, container: effectiveContainer, mediaSourceId: pinnedSourceId);
 
     return PlaybackInitializationResult(
       availableVersions: bundle.availableVersions,
@@ -451,8 +492,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     );
   }
 
-  /// [position] is ignored: a MediaBrowser item is never stacked across
-  /// files (see [MediaPart]).
+  /// A stacked item hands over the file holding [position].
   @override
   Future<ExternalPlaybackTarget?> resolveExternalPlayback(
     MediaItem item, {
@@ -471,8 +511,16 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
             : buildDirectStreamUrl(item.id, containerExtension: true),
       );
     }
-    final container = bundle.container;
-    final pinnedSourceId = bundle.pinnedSourceId;
+    final mediaInfo = jellyfinMediaSourceToMediaSourceInfo(
+      bundle.selectedSource,
+      mediaIndex: bundle.selectedSourceIndex,
+      position: position,
+    );
+    final partTimeline = mediaInfo.partTimeline;
+    final file = bundle.fileOf(partTimeline);
+    final fileItemId = partTimeline == null || partTimeline.currentIndex == 0 ? item.id : partTimeline.current.partId;
+    final container = file.container;
+    final pinnedSourceId = _normalizedSourceId(file.sourceId);
     // External players get `stream.{container}`: the extension is the only
     // hint they get about the payload, and disc images (ISO) are unplayable
     // for players that can't tell an ISO stream from a plain video file.
@@ -489,15 +537,17 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
     // A direct play, so only real external files: the player reads embedded
     // rows out of the container itself. `DefaultSubtitleStreamIndex` marks
     // the one to switch on.
-    final mediaInfo = jellyfinMediaSourceToMediaSourceInfo(
-      bundle.selectedSource,
-      mediaIndex: bundle.selectedSourceIndex,
-    );
     return ExternalPlaybackTarget(
-      url: buildDirectStreamUrl(item.id, container: container, mediaSourceId: pinnedSourceId, containerExtension: true),
+      url: buildDirectStreamUrl(
+        fileItemId,
+        container: container,
+        mediaSourceId: pinnedSourceId,
+        containerExtension: true,
+      ),
       subtitles: [
-        for (final sidecar in _buildExternalSubtitles(item.id, bundle.selectedSourceId, mediaInfo)) sidecar.track,
+        for (final sidecar in _buildExternalSubtitles(fileItemId, file.sourceId, mediaInfo)) sidecar.track,
       ],
+      partTimeline: partTimeline,
     );
   }
 

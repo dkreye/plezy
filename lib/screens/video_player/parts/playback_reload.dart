@@ -34,10 +34,12 @@ Future<bool> deferTranscodeSubtitleSelection({
 bool _sameSubtitleSource({
   required String? previousMediaSourceId,
   required int? previousPartId,
+  required int? previousPartIndex,
   required MediaSourceInfo next,
 }) {
   if (previousPartId != null && previousPartId == next.partId) return true;
-  final samePart = previousPartId == null || next.partId == null;
+  // Jellyfin has no part ids
+  final samePart = (previousPartId == null || next.partId == null) && previousPartIndex == next.partIndex;
   return samePart && previousMediaSourceId != null && previousMediaSourceId == next.mediaSourceId;
 }
 
@@ -635,6 +637,7 @@ extension _VideoPlayerReloadMethods on VideoPlayerScreenState {
               _sameSubtitleSource(
                 previousMediaSourceId: previousMediaSourceId,
                 previousPartId: previousPartId,
+                previousPartIndex: previousMediaInfo?.partIndex,
                 next: result.mediaInfo!,
               ),
         );
