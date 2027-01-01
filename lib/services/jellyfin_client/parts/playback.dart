@@ -544,9 +544,7 @@ mixin _JellyfinPlaybackMethods on _JellyfinClientInternals {
         mediaSourceId: pinnedSourceId,
         containerExtension: true,
       ),
-      subtitles: [
-        for (final sidecar in _buildExternalSubtitles(fileItemId, file.sourceId, mediaInfo)) sidecar.track,
-      ],
+      subtitles: [for (final sidecar in _buildExternalSubtitles(fileItemId, file.sourceId, mediaInfo)) sidecar.track],
       partTimeline: partTimeline,
     );
   }
